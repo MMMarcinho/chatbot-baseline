@@ -1,7 +1,83 @@
 .viewport {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+.mobileHeader {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .viewport {
+    max-width: 100%;
+  }
+
+  .mobileHeader {
+    z-index: 2;
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    min-height: 58px;
+    padding: env(safe-area-inset-top) 8px 0;
+    border-bottom: 1px solid rgba(28, 31, 35, 0.08);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(18px) saturate(150%);
+
+    button {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      place-items: center;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: #656a72;
+
+      &:active {
+        background: #f0f1f4;
+      }
+
+      &:focus-visible {
+        outline: 2px solid rgba(88, 101, 242, 0.5);
+        outline-offset: -2px;
+      }
+
+      svg {
+        width: 21px;
+        height: 21px;
+      }
+    }
+
+    > div {
+      min-width: 0;
+      text-align: center;
+    }
+
+    strong,
+    span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    strong {
+      color: #1c1f23;
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 24px;
+    }
+
+    div span {
+      color: #92969d;
+      font-size: 10px;
+      line-height: 14px;
+    }
+  }
 }

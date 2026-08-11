@@ -172,6 +172,28 @@
   }
 }
 
+@media (max-width: 768px) {
+  .@{prefix} {
+    width: min(100%, 260px);
+    max-width: 100%;
+    min-width: 0;
+
+    &__preview {
+      width: 40px;
+      height: 40px;
+    }
+
+    &__title {
+      max-width: 100%;
+    }
+
+    &__remove-icon {
+      display: block;
+      font-size: 18px;
+    }
+  }
+}
+
 // 上传中动画
 @keyframes loading-gradient {
   0% {

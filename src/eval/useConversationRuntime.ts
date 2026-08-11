@@ -56,29 +56,45 @@ export function useConversationRuntime(conversationId: string) {
   const [messages, setMessages] = useState<IMessageItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [streaming, setStreaming] = useState(false);
+  const [runtimeConversationId, setRuntimeConversationId] =
+    useState(conversationId);
 
   useEffect(() => {
+    let cancelled = false;
+    setRuntimeConversationId(conversationId);
+    setMessages([]);
     setLoading(true);
+    setStreaming(false);
     publishSelectedConversation(conversationId);
 
     queryConversation(conversationId)
       .then((history) => {
-        setMessages(history);
+        if (!cancelled) setMessages(history);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-    subscribeConversation(conversationId, (event) => {
+    const unsubscribe = subscribeConversation(conversationId, (event) => {
+      if (cancelled) return;
       if (event.chunk?.type === MessageChunkType.Status) {
         setStreaming(event.chunk?.status !== 'completed');
       }
       setMessages((current) => applyChunk(current, event));
     });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [conversationId]);
 
+  const isCurrentConversation = runtimeConversationId === conversationId;
+
   return {
-    loading,
-    messages,
+    loading: !isCurrentConversation || loading,
+    messages: isCurrentConversation ? messages : [],
     setMessages,
-    streaming,
+    streaming: isCurrentConversation && streaming,
   };
 }

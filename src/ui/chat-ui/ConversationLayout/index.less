@@ -106,3 +106,15 @@
     animation: none;
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    min-width: 0;
+
+    &__sender {
+      padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 94%);
+      backdrop-filter: blur(18px) saturate(150%);
+    }
+  }
+}

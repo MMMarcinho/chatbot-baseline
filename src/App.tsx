@@ -6,7 +6,8 @@ import {
   MessageList,
 } from '@/index';
 import '@/ConversationLayout/index.less';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import styles from './App.module.less';
 import { useConversationRuntime } from './eval/useConversationRuntime';
 import type { ConversationSummary } from './types';
@@ -48,14 +49,44 @@ function App() {
   const [selectedConversationId, setSelectedConversationId] =
     useState('conversation-a');
   const [senderValue, setSenderValue] = useState('');
+  const [sessionDrawerOpen, setSessionDrawerOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    window.matchMedia('(max-width: 768px)').matches,
+  );
   const messageListRef = useRef<IMessageListRef>(null);
   const { loading, messages, setMessages, streaming } = useConversationRuntime(
     selectedConversationId,
   );
 
-  useLayoutEffect(() => {
-    messageListRef.current?.scrollToBottom();
-  }, [messages]);
+  const selectedSession = sessions.find(
+    (session) => session.conversationId === selectedConversationId,
+  );
+
+  useEffect(() => {
+    if (!sessionDrawerOpen) return undefined;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setSessionDrawerOpen(false);
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sessionDrawerOpen]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 768px)');
+    const handleChange = () => {
+      setIsMobile(mediaQuery.matches);
+      if (!mediaQuery.matches) setSessionDrawerOpen(false);
+    };
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
+
+  function handleSelectConversation(conversationId: string) {
+    setSelectedConversationId(conversationId);
+    setSessionDrawerOpen(false);
+  }
 
   function handleSend(value: string) {
     const text = value.trim();
@@ -70,22 +101,58 @@ function App() {
     };
     setMessages((current) => [...current, message]);
     setSenderValue('');
+    messageListRef.current?.scrollToBottom();
   }
 
   return (
     <main className={styles.viewport} data-testid="eval-viewport">
       <div className={layoutStyles.root}>
-        <SessionList
-          sessions={sessions}
-          loading={false}
-          loaded
-          agentId={AGENT_ID}
-          selectedConversationId={selectedConversationId}
-          onSelect={setSelectedConversationId}
-          onCreate={() => undefined}
-          creating={false}
-          ready
+        <button
+          type="button"
+          className={layoutStyles.drawerScrim}
+          aria-label="关闭会话列表"
+          aria-hidden={!sessionDrawerOpen}
+          tabIndex={sessionDrawerOpen ? 0 : -1}
+          data-open={sessionDrawerOpen ? 'true' : 'false'}
+          onClick={() => setSessionDrawerOpen(false)}
         />
+        <aside
+          className={layoutStyles.sessionRail}
+          data-open={sessionDrawerOpen ? 'true' : 'false'}
+          aria-label="会话列表"
+          aria-hidden={isMobile && !sessionDrawerOpen}
+          aria-modal={sessionDrawerOpen ? true : undefined}
+          role={isMobile ? 'dialog' : 'navigation'}
+        >
+          <div className={layoutStyles.drawerHeader}>
+            <div className={layoutStyles.drawerIdentity}>
+              <span>AI</span>
+              <div>
+                <strong>AI Code Agent</strong>
+                <small>{sessions.length} 个会话 · 设备已连接</small>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="关闭会话列表"
+              onClick={() => setSessionDrawerOpen(false)}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </div>
+          <SessionList
+            sessions={sessions}
+            loading={false}
+            loaded
+            agentId={AGENT_ID}
+            selectedConversationId={selectedConversationId}
+            onSelect={handleSelectConversation}
+            onCreate={() => undefined}
+            creating={false}
+            ready
+          />
+          <div className={layoutStyles.drawerFooter}>会话仅保存在当前设备</div>
+        </aside>
         <div className={layoutStyles.conversationWrap}>
           <section
             className={conversationClass}
@@ -93,7 +160,23 @@ function App() {
             data-conversation-id={selectedConversationId}
             data-loading={loading ? 'true' : 'false'}
           >
+            <header className={styles.mobileHeader}>
+              <button
+                type="button"
+                aria-label="打开会话列表"
+                aria-expanded={sessionDrawerOpen}
+                onClick={() => setSessionDrawerOpen(true)}
+              >
+                <Menu aria-hidden="true" />
+              </button>
+              <div>
+                <strong>{selectedSession?.title || '新会话'}</strong>
+                <span>AI Code Agent · {streaming ? '运行中' : '已连接'}</span>
+              </div>
+              <span aria-hidden="true" />
+            </header>
             <MessageList
+              key={selectedConversationId}
               ref={messageListRef}
               className={`${conversationClass}__message-list`}
               data={messages}

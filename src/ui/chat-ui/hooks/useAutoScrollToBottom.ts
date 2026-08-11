@@ -105,7 +105,11 @@ export interface IUseAutoScrollToBottomResult {
    * 主动滚动到底部，并恢复后续消息的自动跟随。
    */
   forceScrollToBottom: () => void;
+  /** 用户查看历史期间，列表底部是否已有新内容。 */
+  hasNewContent: boolean;
 }
+
+const BOTTOM_PROXIMITY_PX = 72;
 
 /**
  * 判断当前元素是否是纵向滚动容器。
@@ -237,10 +241,15 @@ export function useAutoScrollToBottom(
   const preservedScrollPositionRef = React.useRef<IScrollPosition>();
   const shouldScrollToTopAfterLoadRef = React.useRef(false);
   const scrollIntentCleanupRef = React.useRef<() => void>();
+  const contentResizeCleanupRef = React.useRef<() => void>();
+  const isFollowingRef = React.useRef(true);
+  const isProgrammaticScrollRef = React.useRef(false);
+  const observedContentHeightRef = React.useRef(0);
+  const hasObservedContentUpdateRef = React.useRef(false);
+  const [hasNewContent, setHasNewContent] = React.useState(false);
   const {
     scrollRef: stickScrollRef,
     contentRef: stickContentRef,
-    scrollToBottom,
     stopScroll,
   } = useStickToBottom({
     initial: 'instant',
@@ -290,6 +299,12 @@ export function useAutoScrollToBottom(
     scrollIntentCleanupRef.current = undefined;
   }
 
+  /** 同步跟随状态；回到底部时同时清除未读提示。 */
+  function updateFollowingState(isFollowing: boolean) {
+    isFollowingRef.current = isFollowing;
+    if (isFollowing) setHasNewContent(false);
+  }
+
   /**
    * 判断事件目标内是否存在仍可继续向上滚动的嵌套容器。
    */
@@ -322,6 +337,18 @@ export function useAutoScrollToBottom(
   function bindScrollIntentListener(scrollRoot: HTMLDivElement) {
     let previousTouchY: number | undefined;
 
+    function handleScroll() {
+      const distanceFromBottom =
+        scrollRoot.scrollHeight - scrollRoot.clientHeight - scrollRoot.scrollTop;
+
+      if (distanceFromBottom <= BOTTOM_PROXIMITY_PX) {
+        updateFollowingState(true);
+      } else if (!isProgrammaticScrollRef.current) {
+        updateFollowingState(false);
+        stopScroll();
+      }
+    }
+
     /**
      * 鼠标滚轮或触控板向上滚动时立即退出贴底状态。
      */
@@ -334,6 +361,7 @@ export function useAutoScrollToBottom(
         })
       ) {
         stopScroll();
+        updateFollowingState(false);
       }
     }
 
@@ -360,6 +388,7 @@ export function useAutoScrollToBottom(
         })
       ) {
         stopScroll();
+        updateFollowingState(false);
       }
 
       previousTouchY = currentTouchY;
@@ -372,12 +401,41 @@ export function useAutoScrollToBottom(
     scrollRoot.addEventListener('touchmove', handleTouchMove, {
       passive: true,
     });
+    scrollRoot.addEventListener('scroll', handleScroll, { passive: true });
 
     scrollIntentCleanupRef.current = () => {
       scrollRoot.removeEventListener('wheel', handleWheel);
       scrollRoot.removeEventListener('touchstart', handleTouchStart);
       scrollRoot.removeEventListener('touchmove', handleTouchMove);
+      scrollRoot.removeEventListener('scroll', handleScroll);
     };
+  }
+
+  /**
+   * 监听 Markdown、代码块和图片等异步增高。跟随中继续贴底，查看历史时只提示新内容。
+   */
+  function bindContentResizeObserver(contentElement: HTMLElement | null) {
+    contentResizeCleanupRef.current?.();
+    contentResizeCleanupRef.current = undefined;
+
+    if (!contentElement || typeof ResizeObserver === 'undefined') return;
+
+    observedContentHeightRef.current = contentElement.scrollHeight;
+    const resizeObserver = new ResizeObserver(() => {
+      const previousHeight = observedContentHeightRef.current;
+      const nextHeight = contentElement.scrollHeight;
+      observedContentHeightRef.current = nextHeight;
+      if (nextHeight <= previousHeight) return;
+
+      if (isFollowingRef.current) {
+        const scrollRoot = resolveScrollRoot();
+        if (scrollRoot) scrollRoot.scrollTop = scrollRoot.scrollHeight;
+      } else {
+        setHasNewContent(true);
+      }
+    });
+    resizeObserver.observe(contentElement);
+    contentResizeCleanupRef.current = () => resizeObserver.disconnect();
   }
 
   /**
@@ -399,6 +457,7 @@ export function useAutoScrollToBottom(
 
     if (stickContentRef.current !== contentElement) {
       stickContentRef(contentElement);
+      bindContentResizeObserver(contentElement);
     }
   }
 
@@ -414,6 +473,7 @@ export function useAutoScrollToBottom(
 
     cancelRestoreSettlement();
     stopScroll();
+    updateFollowingState(false);
     preservedScrollPositionRef.current = {
       scrollTop: scrollRoot.scrollTop,
       scrollHeight: scrollRoot.scrollHeight,
@@ -430,6 +490,7 @@ export function useAutoScrollToBottom(
    */
   function prepareScrollToTopAfterLoad() {
     stopScroll();
+    updateFollowingState(false);
     shouldScrollToTopAfterLoadRef.current = true;
   }
 
@@ -529,14 +590,20 @@ export function useAutoScrollToBottom(
     });
   }
 
-  /**
-   * 主动发送消息时强制回到底部，并保持一小段时间以等待消息完成上屏。
-   */
+  /** 主动滚动到底部并恢复后续内容跟随。 */
   function forceScrollToBottom() {
-    void scrollToBottom({
-      animation: 'instant',
-      duration: 120,
-      ignoreEscapes: true,
+    updateFollowingState(true);
+    isProgrammaticScrollRef.current = true;
+    const currentScrollRoot = resolveScrollRoot();
+    if (currentScrollRoot) {
+      currentScrollRoot.scrollTop = currentScrollRoot.scrollHeight;
+    }
+    window.requestAnimationFrame(() => {
+      const scrollRoot = resolveScrollRoot();
+      if (scrollRoot) scrollRoot.scrollTop = scrollRoot.scrollHeight;
+      window.requestAnimationFrame(() => {
+        isProgrammaticScrollRef.current = false;
+      });
     });
   }
 
@@ -584,6 +651,17 @@ export function useAutoScrollToBottom(
 
   React.useLayoutEffect(() => {
     syncStickToBottomElements();
+
+    // 文本 chunk 即使没有改变总高度，也属于用户离底期间的新内容。
+    if (
+      hasObservedContentUpdateRef.current &&
+      !isFollowingRef.current &&
+      !preservedScrollPositionRef.current &&
+      !shouldScrollToTopAfterLoadRef.current
+    ) {
+      setHasNewContent(true);
+    }
+    hasObservedContentUpdateRef.current = true;
     restoreScrollPosition();
   }, watchValues);
 
@@ -605,6 +683,8 @@ export function useAutoScrollToBottom(
 
     cancelRestoreSettlement();
     cleanupScrollIntentListener();
+    contentResizeCleanupRef.current?.();
+    contentResizeCleanupRef.current = undefined;
 
     stickContentRef(null);
     stickScrollRef(null);
@@ -619,6 +699,7 @@ export function useAutoScrollToBottom(
     scrollViewRef,
     scrollRootRef,
     bottomRef,
+    hasNewContent,
     ...stableActionsRef.current,
   };
 }
