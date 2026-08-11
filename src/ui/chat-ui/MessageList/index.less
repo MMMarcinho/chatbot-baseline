@@ -59,6 +59,34 @@
     min-width: 0;
   }
 
+  &__new-content {
+    position: absolute;
+    z-index: 4;
+    right: 50%;
+    bottom: 12px;
+    display: inline-flex;
+    min-height: 30px;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: 1px solid rgba(88, 101, 242, 12%);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 95%);
+    box-shadow: 0 6px 18px rgba(34, 39, 74, 12%);
+    color: #5865f2;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    transform: translateX(50%);
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+
+    &:focus-visible {
+      outline: 2px solid rgba(88, 101, 242, 50%);
+      outline-offset: 2px;
+    }
+  }
+
   // AI 已返回 chunk 时，用输入光标闪烁表示仍有内容持续输出。
   &__ai-reply-typing {
     display: inline-flex;
@@ -94,6 +122,28 @@
       .ant-float-btn-icon svg {
         color: rgba(0, 0, 0, 88%);
       }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    min-width: 0;
+    max-width: 100%;
+
+    > div:first-child {
+      overscroll-behavior: contain;
+      overflow-x: hidden !important;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    &__new-content {
+      min-height: 32px;
+      bottom: 10px;
     }
   }
 }

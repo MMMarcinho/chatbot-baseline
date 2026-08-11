@@ -17,7 +17,7 @@ import { LoadingOutlined } from 'antd-icons6';
 import { useSetState } from 'ahooks';
 import { FloatButton, Spin } from 'antd6';
 import cls from 'classnames';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import React from 'react';
 import './index.less';
 import {
@@ -229,6 +229,8 @@ interface IGetMessageItemKeyOptions {
 interface IMessageListState {
   /** 消息内容超过一屏半时，才展示快捷回顶按钮。 */
   shouldShowBackTop: boolean;
+  /** 用户浏览历史期间是否收到过新内容。 */
+  hasNewContent: boolean;
 }
 
 /**
@@ -362,6 +364,7 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    isFollowing,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -372,12 +375,18 @@ function InnerMessageList(
   const previousLoadingMoreRef = React.useRef(loadingMore);
   const shouldShowBackTopRef = React.useRef(false);
   const hasInitialScrolledRef = React.useRef(false);
+  const previousContentUpdateRef = React.useRef({
+    data,
+    loading,
+    showAiTyping,
+  });
   const displayDataRef = React.useRef<
     Array<IMessageItem | IToolCallAggregated>
   >([]);
   const [messageListState, setMessageListState] =
     useSetState<IMessageListState>({
       shouldShowBackTop: false,
+      hasNewContent: false,
     });
 
   React.useImperativeHandle(
@@ -477,6 +486,40 @@ function InnerMessageList(
     hasInitialScrolledRef.current = true;
     forceScrollToBottom();
   }, [forceScrollToBottom, hasData, loading]);
+
+  /**
+   * 仅当已完成首次定位且用户脱离底部时，把后续数据变化标记为未读。
+   * 是否贴底由滚动控制器根据真实滚动/触摸意图区分，不依赖固定延迟。
+   */
+  React.useEffect(() => {
+    const previousUpdate = previousContentUpdateRef.current;
+    const hasContentUpdate =
+      previousUpdate.data !== data ||
+      previousUpdate.showAiTyping !== showAiTyping;
+    previousContentUpdateRef.current = { data, loading, showAiTyping };
+
+    if (
+      hasInitialScrolledRef.current &&
+      !previousUpdate.loading &&
+      !loading &&
+      hasContentUpdate &&
+      !isFollowing
+    ) {
+      setMessageListState({ hasNewContent: true });
+    }
+  }, [data, isFollowing, loading, setMessageListState, showAiTyping]);
+
+  /** 主动滚回底部附近后恢复跟随，并清除已读提示。 */
+  React.useEffect(() => {
+    if (isFollowing && messageListState.hasNewContent) {
+      setMessageListState({ hasNewContent: false });
+    }
+  }, [isFollowing, messageListState.hasNewContent, setMessageListState]);
+
+  function handleNewContentClick() {
+    setMessageListState({ hasNewContent: false });
+    forceScrollToBottom();
+  }
 
   /**
    * 内容或容器尺寸变化时，判断消息是否已超过一屏半。
@@ -734,6 +777,17 @@ function InnerMessageList(
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
           }}
         />
+      ) : null}
+      {!loading && hasData && messageListState.hasNewContent ? (
+        <button
+          type="button"
+          className={`${classPrefix}__new-content`}
+          onClick={handleNewContentClick}
+          aria-label="有新消息，滚动到最新消息"
+        >
+          <ArrowDown aria-hidden="true" size={12} />
+          <span>有新消息</span>
+        </button>
       ) : null}
     </div>
   );

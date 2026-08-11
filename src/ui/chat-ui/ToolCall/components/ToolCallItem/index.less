@@ -212,3 +212,42 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    &__summary {
+      display: flex;
+      width: 100%;
+      min-height: 36px;
+    }
+
+    &__title {
+      flex: 1 1 auto;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    &__content {
+      width: calc(100% - 12px);
+      max-width: calc(100% - 12px);
+      margin-left: 12px;
+    }
+
+    &__io,
+    &__payload,
+    &__output-sections {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    &__payload.@{code-block-prefix} {
+      max-height: min(42dvh, 280px);
+    }
+
+    &__plain {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+  }
+}

@@ -252,3 +252,40 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    width: auto;
+    max-width: 100%;
+
+    &__original {
+      width: auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    &__preview {
+      padding: max(56px, env(safe-area-inset-top, 0px)) 12px
+        max(80px, env(safe-area-inset-bottom, 0px));
+    }
+
+    &__preview-toolbar {
+      right: 12px;
+      bottom: max(16px, env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      justify-content: center;
+      transform: none;
+    }
+
+    &__preview-slider {
+      width: min(120px, 28vw);
+    }
+
+    &__preview-close {
+      top: max(12px, env(safe-area-inset-top, 0px));
+      right: 12px;
+      width: 44px;
+      height: 44px;
+    }
+  }
+}

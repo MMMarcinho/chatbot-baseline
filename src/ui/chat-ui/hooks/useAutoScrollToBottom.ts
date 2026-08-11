@@ -105,6 +105,10 @@ export interface IUseAutoScrollToBottomResult {
    * 主动滚动到底部，并恢复后续消息的自动跟随。
    */
   forceScrollToBottom: () => void;
+  /**
+   * 当前是否仍接受内容增长时自动贴底。
+   */
+  isFollowing: boolean;
 }
 
 /**
@@ -242,6 +246,8 @@ export function useAutoScrollToBottom(
     contentRef: stickContentRef,
     scrollToBottom,
     stopScroll,
+    escapedFromLock,
+    isNearBottom,
   } = useStickToBottom({
     initial: 'instant',
     resize: 'instant',
@@ -619,6 +625,7 @@ export function useAutoScrollToBottom(
     scrollViewRef,
     scrollRootRef,
     bottomRef,
+    isFollowing: isNearBottom && !escapedFromLock,
     ...stableActionsRef.current,
   };
 }

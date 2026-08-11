@@ -344,3 +344,58 @@
 .@{prefix}__model-popup {
   min-width: 144px;
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    width: 100%;
+    min-width: 0;
+
+    .ant-sender {
+      width: 100%;
+      min-width: 0;
+      border-color: rgba(28, 31, 35, 8%);
+      border-radius: 16px !important;
+
+      .ant-sender-content {
+        min-width: 0;
+        padding: 6px;
+        gap: 4px;
+      }
+
+      .ant-sender-input-wrap,
+      .ant-sender-input {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .ant-sender-input {
+        min-height: 32px;
+        max-height: 120px;
+        line-height: 22px;
+        overflow-y: auto !important;
+      }
+
+      .ant-sender-prefix,
+      .ant-sender-actions-list,
+      .ant-btn-icon-only,
+      .@{prefix}__send-button,
+      .@{prefix}__loading-button {
+        min-width: 44px;
+        min-height: 44px;
+      }
+    }
+
+    &__model-select {
+      min-width: 0;
+      max-width: 112px;
+    }
+
+    &__command-panel {
+      max-width: calc(100vw - 24px);
+
+      &__list {
+        max-height: min(42dvh, 300px);
+      }
+    }
+  }
+}

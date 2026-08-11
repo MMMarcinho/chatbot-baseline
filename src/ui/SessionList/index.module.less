@@ -357,3 +357,54 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .panel {
+    width: 100%;
+    min-width: 0;
+    border-right: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .searchBox {
+    padding: 12px;
+  }
+
+  .actionRow {
+    gap: 8px;
+  }
+
+  .createBtn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .searchInput {
+    min-height: 44px;
+  }
+
+  .scrollWrapper {
+    padding: 8px 12px max(12px, env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+  }
+
+  .tab {
+    min-width: 0;
+    min-height: 64px;
+    padding: 12px;
+    border-left-width: 0;
+    border-radius: 12px;
+  }
+
+  .active {
+    border-left-color: transparent;
+    background: #eef0ff;
+    box-shadow: none;
+  }
+
+  .pinButton {
+    width: 36px;
+  }
+}
