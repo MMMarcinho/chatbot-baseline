@@ -1,0 +1,38 @@
+{
+  "name": "chatbot-baseline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "\"$npm_node_execpath\" node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4173",
+    "build": "\"$npm_node_execpath\" node_modules/typescript/bin/tsc --noEmit && \"$npm_node_execpath\" node_modules/vite/bin/vite.js build",
+    "preview": "\"$npm_node_execpath\" node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173"
+  },
+  "dependencies": {
+    "@ant-design/icons": "4.8.3",
+    "antd-icons6": "npm:@ant-design/icons@6.3.2",
+    "@ant-design/x": "^2.8.0",
+    "@ant-design/x-markdown": "^2.8.0",
+    "ahooks": "^3.9.7",
+    "antd": "5.29.1",
+    "antd6": "npm:antd@6.5.3",
+    "axios": "^1.18.1",
+    "classnames": "^2.5.1",
+    "copy-to-clipboard": "^4.0.2",
+    "dayjs": "^1.11.21",
+    "lucide-react": "1.28.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-syntax-highlighter": "^16.1.1",
+    "use-stick-to-bottom": "^1.1.6"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "@types/react-syntax-highlighter": "^15.5.13",
+    "@vitejs/plugin-react": "4.3.4",
+    "less": "^4.2.2",
+    "typescript": "5.7.3",
+    "vite": "6.1.0"
+  }
+}
