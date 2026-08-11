@@ -26,3 +26,22 @@ textarea,
 select {
   font: inherit;
 }
+
+@media (max-width: 768px) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+    height: 100svh;
+    overflow: hidden;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+
+  body {
+    -webkit-overflow-scrolling: touch;
+  }
+}

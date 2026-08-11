@@ -96,6 +96,56 @@
       }
     }
   }
+
+  // 底部新消息提示按钮
+  &__new-content {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 20px;
+    background: #5865f2;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    cursor: pointer;
+    box-shadow: 0 2px 12px rgba(88, 101, 242, 0.4);
+    z-index: 10;
+    animation: fau-new-content-slide-up 0.25s ease;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    &:hover {
+      background: #4752c4;
+      box-shadow: 0 4px 16px rgba(88, 101, 242, 0.5);
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba(88, 101, 242, 0.5);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@keyframes fau-new-content-slide-up {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
 
 @keyframes fix-assistant-message-list-top-loading {

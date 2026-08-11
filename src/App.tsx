@@ -6,7 +6,9 @@ import {
   MessageList,
 } from '@/index';
 import '@/ConversationLayout/index.less';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
+import { MenuOutlined } from '@ant-design/icons';
+import { Button, Drawer } from 'antd6';
 import styles from './App.module.less';
 import { useConversationRuntime } from './eval/useConversationRuntime';
 import type { ConversationSummary } from './types';
@@ -43,19 +45,22 @@ const sessions: ConversationSummary[] = [
 ];
 
 const conversationClass = `${CLASS_PREFIX}-ai-conversation`;
+const MOBILE_BREAKPOINT = 768;
 
 function App() {
   const [selectedConversationId, setSelectedConversationId] =
     useState('conversation-a');
   const [senderValue, setSenderValue] = useState('');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const messageListRef = useRef<IMessageListRef>(null);
   const { loading, messages, setMessages, streaming } = useConversationRuntime(
     selectedConversationId,
   );
 
-  useLayoutEffect(() => {
-    messageListRef.current?.scrollToBottom();
-  }, [messages]);
+  const isMobile = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth <= MOBILE_BREAKPOINT;
+  }, []);
 
   function handleSend(value: string) {
     const text = value.trim();
@@ -70,23 +75,69 @@ function App() {
     };
     setMessages((current) => [...current, message]);
     setSenderValue('');
+    messageListRef.current?.scrollToBottom();
+  }
+
+  function handleSelectConversation(conversationId: string) {
+    setSelectedConversationId(conversationId);
+    if (isMobile()) {
+      setDrawerOpen(false);
+    }
   }
 
   return (
     <main className={styles.viewport} data-testid="eval-viewport">
       <div className={layoutStyles.root}>
-        <SessionList
-          sessions={sessions}
-          loading={false}
-          loaded
-          agentId={AGENT_ID}
-          selectedConversationId={selectedConversationId}
-          onSelect={setSelectedConversationId}
-          onCreate={() => undefined}
-          creating={false}
-          ready
-        />
+        <div className={layoutStyles.desktopSidebar}>
+          <SessionList
+            sessions={sessions}
+            loading={false}
+            loaded
+            agentId={AGENT_ID}
+            selectedConversationId={selectedConversationId}
+            onSelect={setSelectedConversationId}
+            onCreate={() => undefined}
+            creating={false}
+            ready
+          />
+        </div>
+        <Drawer
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          placement="left"
+          width={300}
+          styles={{
+            body: { padding: 0 },
+            header: { display: 'none' },
+          }}
+          className={layoutStyles.mobileDrawer}
+          aria-label="会话列表"
+        >
+          <SessionList
+            sessions={sessions}
+            loading={false}
+            loaded
+            agentId={AGENT_ID}
+            selectedConversationId={selectedConversationId}
+            onSelect={handleSelectConversation}
+            onCreate={() => undefined}
+            creating={false}
+            ready
+          />
+        </Drawer>
         <div className={layoutStyles.conversationWrap}>
+          <div className={layoutStyles.mobileTopBar}>
+            <Button
+              type="text"
+              icon={<MenuOutlined />}
+              onClick={() => setDrawerOpen(true)}
+              aria-label="打开会话列表"
+              className={layoutStyles.mobileMenuButton}
+            />
+            <span className={layoutStyles.mobileTitle}>
+              AI Code Agent
+            </span>
+          </div>
           <section
             className={conversationClass}
             data-testid="conversation"

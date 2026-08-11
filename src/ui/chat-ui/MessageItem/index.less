@@ -340,3 +340,50 @@
     font-size: 16px;
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    &__group {
+      margin: 12px 8px;
+
+      &__avatar {
+        width: 32px;
+        min-width: 32px;
+
+        &__img {
+          width: 32px;
+          min-width: 32px;
+          height: 32px;
+        }
+
+        &__fallback {
+          width: 32px;
+          min-width: 32px;
+          height: 32px;
+          font-size: 13px;
+        }
+
+        &__name {
+          max-width: 32px;
+          font-size: 10px;
+        }
+      }
+
+      &__body {
+        max-width: calc(100% - 44px);
+      }
+
+      &--left {
+        .@{prefix}__group__body {
+          padding-right: 0;
+        }
+      }
+
+      &--right {
+        .@{prefix}__group__body {
+          padding-left: 0;
+        }
+      }
+    }
+  }
+}

@@ -3,113 +3,50 @@ import React from 'react';
 import { useStickToBottom } from 'use-stick-to-bottom';
 
 interface IGetScrollRootOptions {
-  /**
-   * ScrollView 组件暴露的真实滚动节点。
-   */
   scrollViewElement?: IScrollViewRef | null;
-  /**
-   * 列表底部占位元素，用于在 ref 不可用时向上查找滚动容器。
-   */
   bottomElement?: HTMLDivElement | null;
 }
 
 interface IScrollPosition {
-  /**
-   * 记录时的滚动距离。
-   */
   scrollTop: number;
-  /**
-   * 记录时内容区域的总高度。
-   */
   scrollHeight: number;
-  /**
-   * 记录时首个可视消息组的锚点。
-   */
   anchor?: IScrollAnchorPosition;
-  /**
-   * 加载完成后在参照消息上方额外露出的历史内容高度。
-   */
   revealOffset: number;
 }
 
 interface IScrollAnchorPosition {
-  /**
-   * React 通过稳定 key 保留的消息节点。
-   */
   element: HTMLDivElement;
-  /**
-   * 锚点相对滚动容器顶部的距离。
-   */
   offsetTop: number;
 }
 
 interface IGetVisibleScrollAnchorOptions {
-  /**
-   * 实际负责滚动的容器。
-   */
   scrollRoot: HTMLDivElement;
-  /**
-   * 包含全部消息节点的内容容器。
-   */
   contentElement?: HTMLElement | null;
 }
 
 interface IRestoreScrollAnchorOptions {
-  /**
-   * 实际负责滚动的容器。
-   */
   scrollRoot: HTMLDivElement;
-  /**
-   * 加载前记录的锚点。
-   */
   anchor?: IScrollAnchorPosition;
-  /**
-   * 在参照消息上方额外露出的历史内容高度。
-   */
   revealOffset: number;
 }
 
 interface IHasScrollableAncestorBeforeRootOptions {
-  /**
-   * 当前滚动事件的原始目标。
-   */
   target: EventTarget | null;
-  /**
-   * 消息列表的滚动容器。
-   */
   scrollRoot: HTMLDivElement;
 }
 
 export interface IUseAutoScrollToBottomResult {
-  /**
-   * 挂到 ScrollView 上，用于获取真实滚动节点。
-   */
   scrollViewRef: React.RefObject<IScrollViewRef>;
-  /**
-   * ScrollView 内部实际负责滚动的 DOM 节点。
-   */
   scrollRootRef: React.MutableRefObject<HTMLDivElement | null>;
-  /**
-   * 挂到列表底部占位元素，用于定位内容节点。
-   */
   bottomRef: React.RefObject<HTMLDivElement>;
-  /**
-   * 加载历史消息前记录当前位置，供新消息插入列表头部后恢复。
-   */
   captureScrollPosition: (revealOffset?: number) => void;
-  /**
-   * 标记下一次历史消息渲染后需要停留在顶部。
-   */
   prepareScrollToTopAfterLoad: () => void;
-  /**
-   * 主动滚动到底部，并恢复后续消息的自动跟随。
-   */
   forceScrollToBottom: () => void;
+  isAtBottom: boolean;
+  hasNewContent: boolean;
+  acknowledgeNewContent: () => void;
 }
 
-/**
- * 判断当前元素是否是纵向滚动容器。
- */
 function isScrollableElement(element?: HTMLElement | null) {
   if (!element) {
     return false;
@@ -120,9 +57,6 @@ function isScrollableElement(element?: HTMLElement | null) {
   return ['auto', 'scroll'].includes(style.overflowY);
 }
 
-/**
- * 获取 ScrollView 内部真正负责滚动的 DOM 节点。
- */
 function getScrollRoot(options: IGetScrollRootOptions) {
   const { scrollViewElement, bottomElement } = options;
 
@@ -146,9 +80,6 @@ function getScrollRoot(options: IGetScrollRootOptions) {
   return undefined;
 }
 
-/**
- * 获取当前视口内第一个消息组的稳定锚点和像素位置。
- */
 function getVisibleScrollAnchor(
   options: IGetVisibleScrollAnchorOptions,
 ): IScrollAnchorPosition | undefined {
@@ -187,9 +118,6 @@ function getVisibleScrollAnchor(
   return undefined;
 }
 
-/**
- * 根据加载前记录的消息锚点校准滚动位置，抵消组件后续的锚点恢复。
- */
 function restoreScrollAnchor(options: IRestoreScrollAnchorOptions) {
   const { scrollRoot, anchor, revealOffset } = options;
 
@@ -206,7 +134,6 @@ function restoreScrollAnchor(options: IRestoreScrollAnchorOptions) {
     scrollRoot.getBoundingClientRect().top;
   const scrollAdjustment = currentOffsetTop - (anchor.offsetTop + revealOffset);
 
-  // 后续兜底校准通常无需移动，跳过无效写入以免额外触发滚动监听。
   if (Math.abs(scrollAdjustment) < 1) {
     return true;
   }
@@ -215,41 +142,34 @@ function restoreScrollAnchor(options: IRestoreScrollAnchorOptions) {
   return true;
 }
 
-/**
- * 在内容更新时自动贴底，并在加载历史消息后恢复原有视口。
- */
 export function useAutoScrollToBottom(
   watchValues: React.DependencyList,
 ): IUseAutoScrollToBottomResult {
   const scrollViewRef = React.useRef<IScrollViewRef>(null);
   const scrollRootRef = React.useRef<HTMLDivElement | null>(null);
   const bottomRef = React.useRef<HTMLDivElement>(null);
-  // 普通向上加载历史消息：先补偿新增高度，再按配置向上露出少量历史内容。
   const restoreScrollFrameRef = React.useRef<number>();
-  // “下一帧回顶校准任务”的句柄
   const settleTopScrollFrameRef = React.useRef<number>();
-  // “延迟回顶兜底任务”的句柄
   const settleTopScrollTimerRef = React.useRef<number>();
-  // 普通历史加载完成后，下一帧再次校准可视消息锚点。
   const settleRestoreScrollFrameRef = React.useRef<number>();
-  // 普通历史加载完成后，短延时兜底校准可视消息锚点。
   const settleRestoreScrollTimerRef = React.useRef<number>();
   const preservedScrollPositionRef = React.useRef<IScrollPosition>();
   const shouldScrollToTopAfterLoadRef = React.useRef(false);
   const scrollIntentCleanupRef = React.useRef<() => void>();
+  const [hasNewContent, setHasNewContent] = React.useState(false);
+  const wasAtBottomRef = React.useRef(true);
+  const previousWatchValuesRef = React.useRef<React.DependencyList>([]);
   const {
     scrollRef: stickScrollRef,
     contentRef: stickContentRef,
     scrollToBottom,
     stopScroll,
+    isAtBottom,
   } = useStickToBottom({
     initial: 'instant',
     resize: 'instant',
   });
 
-  /**
-   * 优先复用已确认的滚动容器，仅在节点失效或列表迁移后重新查找。
-   */
   function resolveScrollRoot() {
     const cachedScrollRoot = scrollRootRef.current;
     const bottomElement = bottomRef.current;
@@ -267,9 +187,6 @@ export function useAutoScrollToBottom(
     });
   }
 
-  /**
-   * 取消普通历史加载后尚未执行的锚点校准任务。
-   */
   function cancelRestoreSettlement() {
     if (typeof settleRestoreScrollFrameRef.current === 'number') {
       window.cancelAnimationFrame(settleRestoreScrollFrameRef.current);
@@ -282,17 +199,11 @@ export function useAutoScrollToBottom(
     }
   }
 
-  /**
-   * 移除旧滚动容器上的用户滚动意图监听，避免列表迁移后重复响应。
-   */
   function cleanupScrollIntentListener() {
     scrollIntentCleanupRef.current?.();
     scrollIntentCleanupRef.current = undefined;
   }
 
-  /**
-   * 判断事件目标内是否存在仍可继续向上滚动的嵌套容器。
-   */
   function hasScrollableAncestorBeforeRoot(
     options: IHasScrollableAncestorBeforeRootOptions,
   ) {
@@ -316,15 +227,9 @@ export function useAutoScrollToBottom(
     return false;
   }
 
-  /**
-   * 监听用户主动向上滚动的意图，绕开第三方库对 overflow 简写值的误判。
-   */
   function bindScrollIntentListener(scrollRoot: HTMLDivElement) {
     let previousTouchY: number | undefined;
 
-    /**
-     * 鼠标滚轮或触控板向上滚动时立即退出贴底状态。
-     */
     function handleWheel(event: WheelEvent) {
       if (
         event.deltaY < 0 &&
@@ -337,16 +242,10 @@ export function useAutoScrollToBottom(
       }
     }
 
-    /**
-     * 记录触摸起点，用于判断后续手势是否正在向上浏览历史消息。
-     */
     function handleTouchStart(event: TouchEvent) {
       previousTouchY = event.touches[0]?.clientY;
     }
 
-    /**
-     * 手指向下移动代表列表内容向上滚动，此时立即退出贴底状态。
-     */
     function handleTouchMove(event: TouchEvent) {
       const currentTouchY = event.touches[0]?.clientY;
 
@@ -380,9 +279,6 @@ export function useAutoScrollToBottom(
     };
   }
 
-  /**
-   * 将 ScrollView 的真实节点接入成熟的贴底控制器。
-   */
   function syncStickToBottomElements() {
     const scrollRoot = resolveScrollRoot();
     const contentElement = bottomRef.current?.parentElement || null;
@@ -402,9 +298,6 @@ export function useAutoScrollToBottom(
     }
   }
 
-  /**
-   * 加载更早历史消息前记录当前位置，并暂停底部跟随。
-   */
   function captureScrollPosition(revealOffset = 0) {
     const scrollRoot = resolveScrollRoot();
 
@@ -425,17 +318,11 @@ export function useAutoScrollToBottom(
     };
   }
 
-  /**
-   * 标记由快捷回顶触发的历史加载，使新增历史后继续定位到顶部。
-   */
   function prepareScrollToTopAfterLoad() {
     stopScroll();
     shouldScrollToTopAfterLoadRef.current = true;
   }
 
-  /**
-   * 将列表定位到顶部，用于覆盖 ScrollView 在列表项挂载后的锚点恢复。
-   */
   function scrollToTop() {
     const scrollRoot = resolveScrollRoot();
 
@@ -444,9 +331,6 @@ export function useAutoScrollToBottom(
     }
   }
 
-  /**
-   * 滚动到顶部，需要分页加载全量数据
-   */
   function keepScrollAtTop() {
     scrollToTop();
 
@@ -461,9 +345,6 @@ export function useAutoScrollToBottom(
     }, 80);
   }
 
-  /**
-   * 在历史消息渲染完成后补偿列表高度差，并按需露出少量新历史内容。
-   */
   function restoreScrollPosition() {
     const preservedScrollPosition = preservedScrollPositionRef.current;
 
@@ -488,7 +369,6 @@ export function useAutoScrollToBottom(
             revealOffset: preservedScrollPosition.revealOffset,
           });
 
-          // 消息节点被替换时，回退到内容高度差补偿，避免视口跳到列表顶部。
           if (!hasRestoredAnchor) {
             const scrollHeightDiff =
               scrollRoot.scrollHeight - preservedScrollPosition.scrollHeight;
@@ -529,10 +409,17 @@ export function useAutoScrollToBottom(
     });
   }
 
-  /**
-   * 主动发送消息时强制回到底部，并保持一小段时间以等待消息完成上屏。
-   */
   function forceScrollToBottom() {
+    setHasNewContent(false);
+    void scrollToBottom({
+      animation: 'instant',
+      duration: 120,
+      ignoreEscapes: true,
+    });
+  }
+
+  function acknowledgeNewContent() {
+    setHasNewContent(false);
     void scrollToBottom({
       animation: 'instant',
       duration: 120,
@@ -552,6 +439,7 @@ export function useAutoScrollToBottom(
         | 'captureScrollPosition'
         | 'prepareScrollToTopAfterLoad'
         | 'forceScrollToBottom'
+        | 'acknowledgeNewContent'
       >
     >();
 
@@ -561,22 +449,16 @@ export function useAutoScrollToBottom(
 
   if (!stableActionsRef.current) {
     stableActionsRef.current = {
-      /**
-       * 通过 ref 调用最新实现，避免消费方因函数引用变化重复执行副作用。
-       */
       captureScrollPosition(revealOffset) {
         captureScrollPositionHandlerRef.current(revealOffset);
       },
-      /**
-       * 通过 ref 调用最新实现，并保持对外函数引用稳定。
-       */
       prepareScrollToTopAfterLoad() {
         prepareScrollToTopAfterLoadHandlerRef.current();
       },
-      /**
-       * 通过 ref 调用最新实现，并保持命令式句柄稳定。
-       */
       forceScrollToBottom() {
+        forceScrollToBottomHandlerRef.current();
+      },
+      acknowledgeNewContent() {
         forceScrollToBottomHandlerRef.current();
       },
     };
@@ -585,11 +467,31 @@ export function useAutoScrollToBottom(
   React.useLayoutEffect(() => {
     syncStickToBottomElements();
     restoreScrollPosition();
+
+    const previousData = previousWatchValuesRef.current[0];
+    const currentData = watchValues[0];
+    const hasNewMessages =
+      Array.isArray(previousData) &&
+      Array.isArray(currentData) &&
+      currentData.length > previousData.length;
+
+    if (hasNewMessages && !isAtBottom) {
+      setHasNewContent(true);
+    }
+
+    previousWatchValuesRef.current = watchValues;
   }, watchValues);
 
-  /**
-   * 清理贴底控制器绑定的节点和等待中的视口恢复任务。
-   */
+  React.useEffect(() => {
+    if (isAtBottom && hasNewContent) {
+      setHasNewContent(false);
+      void scrollToBottom({
+        animation: 'instant',
+        ignoreEscapes: true,
+      });
+    }
+  }, [isAtBottom, hasNewContent]);
+
   function cleanupAutoScroll() {
     if (typeof restoreScrollFrameRef.current === 'number') {
       window.cancelAnimationFrame(restoreScrollFrameRef.current);
@@ -619,6 +521,8 @@ export function useAutoScrollToBottom(
     scrollViewRef,
     scrollRootRef,
     bottomRef,
+    isAtBottom,
+    hasNewContent,
     ...stableActionsRef.current,
   };
 }

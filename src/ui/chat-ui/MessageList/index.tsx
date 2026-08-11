@@ -17,7 +17,7 @@ import { LoadingOutlined } from 'antd-icons6';
 import { useSetState } from 'ahooks';
 import { FloatButton, Spin } from 'antd6';
 import cls from 'classnames';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import React from 'react';
 import './index.less';
 import {
@@ -362,6 +362,8 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    hasNewContent,
+    acknowledgeNewContent,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -734,6 +736,17 @@ function InnerMessageList(
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
           }}
         />
+      ) : null}
+      {!loading && hasData && hasNewContent ? (
+        <button
+          type="button"
+          className={`${classPrefix}__new-content`}
+          onClick={acknowledgeNewContent}
+          aria-label="有新消息，点击滚动到底部"
+        >
+          <ArrowDown size={14} />
+          <span>有新消息</span>
+        </button>
       ) : null}
     </div>
   );

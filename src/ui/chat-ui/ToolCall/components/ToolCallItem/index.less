@@ -212,3 +212,28 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    &__content {
+      max-width: 100%;
+      margin: 2px 0 0 4px;
+    }
+
+    &__io {
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    &__payload {
+      font-size: 11px;
+      line-height: 18px;
+
+      &.@{code-block-prefix} {
+        padding: 6px 8px !important;
+        font-size: 11px;
+        max-height: 240px;
+      }
+    }
+  }
+}

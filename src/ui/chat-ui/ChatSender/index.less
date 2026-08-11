@@ -344,3 +344,50 @@
 .@{prefix}__model-popup {
   min-width: 144px;
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    .ant-sender {
+      border-radius: 20px;
+
+      &:not(.ant-sender-switch):not(.ant-sender-header) {
+        border-radius: 20px;
+      }
+
+      .ant-sender-content {
+        padding-block: 4px;
+      }
+
+      .ant-sender-input {
+        font-size: 15px;
+        min-height: 28px;
+      }
+    }
+
+    &__button-group {
+      gap: 4px;
+    }
+
+    &__send-button,
+    &__loading-button {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px !important;
+    }
+
+    &__model-select {
+      min-width: 96px;
+      max-width: 140px;
+    }
+
+    &__command-panel {
+      right: -8px;
+      left: -8px;
+      border-radius: 12px;
+
+      &__list {
+        max-height: 280px;
+      }
+    }
+  }
+}
