@@ -229,6 +229,31 @@
   }
 }
 
+@media (max-width: 768px) {
+  .@{prefix} {
+    &__preview {
+      padding: calc(48px + env(safe-area-inset-top)) 12px
+        calc(72px + env(safe-area-inset-bottom));
+    }
+
+    &__preview-toolbar {
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      max-width: calc(100vw - 24px);
+    }
+
+    &__preview-slider {
+      width: min(120px, 26vw);
+    }
+
+    &__preview-close {
+      top: calc(12px + env(safe-area-inset-top));
+      right: 12px;
+      width: 44px;
+      height: 44px;
+    }
+  }
+}
+
 @keyframes image-preview-fade-in {
   from {
     opacity: 0;

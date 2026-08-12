@@ -340,3 +340,44 @@
     font-size: 16px;
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+
+    &__group {
+      margin: 16px 12px 20px;
+
+      &__body {
+        max-width: calc(100% - 44px);
+        overflow: visible;
+      }
+
+      &--left .@{prefix}__group__body {
+        padding-right: 0;
+      }
+
+      &--right .@{prefix}__group__body {
+        padding-left: 0;
+      }
+    }
+
+    &__body {
+      &__content {
+        width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      &__meta {
+        opacity: 1;
+
+        &__copy {
+          width: 32px;
+          height: 32px;
+        }
+      }
+    }
+  }
+}

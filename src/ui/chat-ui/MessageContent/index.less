@@ -152,6 +152,43 @@
   }
 }
 
+@media (max-width: 768px) {
+  .@{prefix} {
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 10px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+
+    &--left {
+      padding-left: 0;
+    }
+
+    &__markdown {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+
+      a {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      pre {
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+      }
+
+      img,
+      .@{class-prefix}-image {
+        max-width: 100%;
+        height: auto;
+      }
+    }
+  }
+}
+
 @keyframes loading-bar-text-shine {
   0% {
     transform: translateX(0);

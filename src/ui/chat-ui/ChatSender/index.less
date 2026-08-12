@@ -344,3 +344,41 @@
 .@{prefix}__model-popup {
   min-width: 144px;
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    width: 100%;
+    min-width: 0;
+
+    .ant-sender {
+      width: 100%;
+      min-width: 0;
+      border-radius: 14px !important;
+
+      .ant-sender-content,
+      .ant-sender-input-wrapper {
+        min-width: 0;
+      }
+
+      .ant-sender-input {
+        max-height: 115px;
+        overflow-y: auto !important;
+      }
+
+      .ant-sender-prefix,
+      .ant-sender-actions-btn {
+        min-width: 40px;
+        min-height: 40px;
+      }
+    }
+
+    &__model-select {
+      min-width: 0;
+      max-width: 108px;
+    }
+
+    &__command-panel__list {
+      max-height: min(300px, 40dvh);
+    }
+  }
+}

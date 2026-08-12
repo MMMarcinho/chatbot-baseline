@@ -105,7 +105,11 @@ export interface IUseAutoScrollToBottomResult {
    * 主动滚动到底部，并恢复后续消息的自动跟随。
    */
   forceScrollToBottom: () => void;
+  /** 用户离开底部且内容继续更新时展示新消息提示。 */
+  hasNewContent: boolean;
 }
+
+const BOTTOM_FOLLOW_DISTANCE = 72;
 
 /**
  * 判断当前元素是否是纵向滚动容器。
@@ -237,6 +241,10 @@ export function useAutoScrollToBottom(
   const preservedScrollPositionRef = React.useRef<IScrollPosition>();
   const shouldScrollToTopAfterLoadRef = React.useRef(false);
   const scrollIntentCleanupRef = React.useRef<() => void>();
+  const isFollowingRef = React.useRef(true);
+  const isProgrammaticScrollRef = React.useRef(false);
+  const previousWatchValuesRef = React.useRef<React.DependencyList>();
+  const [hasNewContent, setHasNewContent] = React.useState(false);
   const {
     scrollRef: stickScrollRef,
     contentRef: stickContentRef,
@@ -322,6 +330,19 @@ export function useAutoScrollToBottom(
   function bindScrollIntentListener(scrollRoot: HTMLDivElement) {
     let previousTouchY: number | undefined;
 
+    function isNearBottom() {
+      return (
+        scrollRoot.scrollHeight - scrollRoot.scrollTop - scrollRoot.clientHeight <=
+        BOTTOM_FOLLOW_DISTANCE
+      );
+    }
+
+    function pauseFollowing() {
+      if (isProgrammaticScrollRef.current) return;
+      isFollowingRef.current = false;
+      stopScroll();
+    }
+
     /**
      * 鼠标滚轮或触控板向上滚动时立即退出贴底状态。
      */
@@ -333,7 +354,7 @@ export function useAutoScrollToBottom(
           scrollRoot,
         })
       ) {
-        stopScroll();
+        pauseFollowing();
       }
     }
 
@@ -359,10 +380,16 @@ export function useAutoScrollToBottom(
           scrollRoot,
         })
       ) {
-        stopScroll();
+        pauseFollowing();
       }
 
       previousTouchY = currentTouchY;
+    }
+
+    function handleScroll() {
+      if (isProgrammaticScrollRef.current || !isNearBottom()) return;
+      isFollowingRef.current = true;
+      setHasNewContent(false);
     }
 
     scrollRoot.addEventListener('wheel', handleWheel, { passive: true });
@@ -372,11 +399,13 @@ export function useAutoScrollToBottom(
     scrollRoot.addEventListener('touchmove', handleTouchMove, {
       passive: true,
     });
+    scrollRoot.addEventListener('scroll', handleScroll, { passive: true });
 
     scrollIntentCleanupRef.current = () => {
       scrollRoot.removeEventListener('wheel', handleWheel);
       scrollRoot.removeEventListener('touchstart', handleTouchStart);
       scrollRoot.removeEventListener('touchmove', handleTouchMove);
+      scrollRoot.removeEventListener('scroll', handleScroll);
     };
   }
 
@@ -533,10 +562,16 @@ export function useAutoScrollToBottom(
    * 主动发送消息时强制回到底部，并保持一小段时间以等待消息完成上屏。
    */
   function forceScrollToBottom() {
+    isFollowingRef.current = true;
+    isProgrammaticScrollRef.current = true;
+    setHasNewContent(false);
     void scrollToBottom({
       animation: 'instant',
       duration: 120,
       ignoreEscapes: true,
+    });
+    window.requestAnimationFrame(() => {
+      isProgrammaticScrollRef.current = false;
     });
   }
 
@@ -585,6 +620,12 @@ export function useAutoScrollToBottom(
   React.useLayoutEffect(() => {
     syncStickToBottomElements();
     restoreScrollPosition();
+
+    const hadPreviousContent = previousWatchValuesRef.current !== undefined;
+    previousWatchValuesRef.current = watchValues;
+    if (hadPreviousContent && !isFollowingRef.current) {
+      setHasNewContent(true);
+    }
   }, watchValues);
 
   /**
@@ -619,6 +660,7 @@ export function useAutoScrollToBottom(
     scrollViewRef,
     scrollRootRef,
     bottomRef,
+    hasNewContent,
     ...stableActionsRef.current,
   };
 }

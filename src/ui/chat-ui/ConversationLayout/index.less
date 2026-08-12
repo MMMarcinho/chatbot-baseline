@@ -95,6 +95,19 @@
   }
 }
 
+@media (max-width: 768px) {
+  .@{prefix} {
+    min-width: 0;
+    max-width: 100%;
+
+    &__sender {
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 96%);
+      backdrop-filter: blur(18px) saturate(150%);
+    }
+  }
+}
+
 @keyframes chat-ai-reconnect-spin {
   to {
     transform: rotate(360deg);
