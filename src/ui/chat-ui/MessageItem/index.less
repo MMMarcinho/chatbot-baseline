@@ -22,6 +22,10 @@
     display: flex;
     margin: 16px;
 
+    @media (max-width: 768px) {
+      margin: 12px 12px;
+    }
+
     &__avatar {
       display: flex;
       flex-direction: column;
@@ -99,8 +103,17 @@
 
       .@{prefix}__group__body {
         align-items: flex-start;
-        // 对侧也留一个头像的距离，避免消息顶到最右边
         padding-right: @avatar-space;
+      }
+
+      @media (max-width: 768px) {
+        .@{prefix}__group__body {
+          padding-right: 8px;
+        }
+
+        .@{prefix}__group__avatar {
+          margin-right: 8px;
+        }
       }
     }
 
@@ -113,8 +126,17 @@
 
       .@{prefix}__group__body {
         align-items: flex-end;
-        // 对侧也留一个头像的距离，避免消息顶到最左边
         padding-left: @avatar-space;
+      }
+
+      @media (max-width: 768px) {
+        .@{prefix}__group__body {
+          padding-left: 8px;
+        }
+
+        .@{prefix}__group__avatar {
+          margin-left: 8px;
+        }
       }
     }
   }

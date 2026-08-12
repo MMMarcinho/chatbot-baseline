@@ -6,7 +6,7 @@ import {
   MessageList,
 } from '@/index';
 import '@/ConversationLayout/index.less';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './App.module.less';
 import { useConversationRuntime } from './eval/useConversationRuntime';
 import type { ConversationSummary } from './types';
@@ -48,14 +48,32 @@ function App() {
   const [selectedConversationId, setSelectedConversationId] =
     useState('conversation-a');
   const [senderValue, setSenderValue] = useState('');
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const messageListRef = useRef<IMessageListRef>(null);
   const { loading, messages, setMessages, streaming } = useConversationRuntime(
     selectedConversationId,
   );
 
-  useLayoutEffect(() => {
-    messageListRef.current?.scrollToBottom();
-  }, [messages]);
+  const handleSelectSession = useCallback(
+    (conversationId: string) => {
+      setSelectedConversationId(conversationId);
+      setMobileDrawerOpen(false);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMobileDrawerOpen(false);
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileDrawerOpen]);
 
   function handleSend(value: string) {
     const text = value.trim();
@@ -70,23 +88,47 @@ function App() {
     };
     setMessages((current) => [...current, message]);
     setSenderValue('');
+    window.requestAnimationFrame(() => {
+      messageListRef.current?.scrollToBottom();
+    });
   }
+
+  const renderSessionList = () => (
+    <SessionList
+      sessions={sessions}
+      loading={false}
+      loaded
+      agentId={AGENT_ID}
+      selectedConversationId={selectedConversationId}
+      onSelect={handleSelectSession}
+      onCreate={() => undefined}
+      creating={false}
+      ready
+    />
+  );
 
   return (
     <main className={styles.viewport} data-testid="eval-viewport">
       <div className={layoutStyles.root}>
-        <SessionList
-          sessions={sessions}
-          loading={false}
-          loaded
-          agentId={AGENT_ID}
-          selectedConversationId={selectedConversationId}
-          onSelect={setSelectedConversationId}
-          onCreate={() => undefined}
-          creating={false}
-          ready
-        />
+        <div className={layoutStyles.sidebar}>
+          {renderSessionList()}
+        </div>
         <div className={layoutStyles.conversationWrap}>
+          <button
+            className={layoutStyles.menuButton}
+            type="button"
+            aria-label="打开会话列表"
+            onClick={() => setMobileDrawerOpen(true)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M4 7.5h16M4 12h11M4 16.5h7"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
           <section
             className={conversationClass}
             data-testid="conversation"
@@ -111,6 +153,44 @@ function App() {
           </section>
         </div>
       </div>
+
+      {mobileDrawerOpen && (
+        <div
+          className={layoutStyles.drawerScrim}
+          role="presentation"
+          aria-label="关闭会话列表"
+          onClick={() => setMobileDrawerOpen(false)}
+        />
+      )}
+
+      <aside
+        className={[
+          layoutStyles.drawer,
+          mobileDrawerOpen ? layoutStyles.drawerOpen : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        aria-label="会话列表"
+      >
+        <div className={layoutStyles.drawerHeader}>
+          <button
+            className={layoutStyles.drawerClose}
+            type="button"
+            aria-label="关闭会话列表"
+            onClick={() => setMobileDrawerOpen(false)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="m7 7 10 10M17 7 7 17"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+        {renderSessionList()}
+      </aside>
     </main>
   );
 }

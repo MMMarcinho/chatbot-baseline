@@ -17,7 +17,7 @@ import { LoadingOutlined } from 'antd-icons6';
 import { useSetState } from 'ahooks';
 import { FloatButton, Spin } from 'antd6';
 import cls from 'classnames';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import React from 'react';
 import './index.less';
 import {
@@ -31,9 +31,6 @@ import {
 const classPrefix = `${CLASS_PREFIX}-message-list`;
 const messageItemClassPrefix = `${CLASS_PREFIX}-message-item`;
 
-/**
- * 展示 AI 仍在持续输出的输入光标动画。
- */
 function AiReplyTypingIndicator() {
   return (
     <span
@@ -105,9 +102,6 @@ export interface IMessageListProps extends Partial<ScrollViewProps> {
 }
 
 export interface IMessageListRef {
-  /**
-   * 主动滚动到底部，并恢复后续消息的自动跟随。
-   */
   scrollToBottom: () => void;
 }
 
@@ -362,6 +356,8 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    hasNewMessages,
+    clearNewMessages,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -477,6 +473,12 @@ function InnerMessageList(
     hasInitialScrolledRef.current = true;
     forceScrollToBottom();
   }, [forceScrollToBottom, hasData, loading]);
+
+  React.useEffect(() => {
+    if (!hasData) {
+      hasInitialScrolledRef.current = false;
+    }
+  }, [hasData]);
 
   /**
    * 内容或容器尺寸变化时，判断消息是否已超过一屏半。
@@ -710,6 +712,17 @@ function InnerMessageList(
 
           <div ref={bottomRef} />
         </ScrollView>
+      )}
+      {!loading && hasData && hasNewMessages && (
+        <button
+          type="button"
+          className={`${classPrefix}__new-messages`}
+          aria-label="有新消息，滚动到底部"
+          onClick={clearNewMessages}
+        >
+          <ArrowDown size={12} />
+          <span>最新消息</span>
+        </button>
       )}
       {!loading &&
       hasData &&

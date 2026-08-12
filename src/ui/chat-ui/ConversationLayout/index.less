@@ -87,6 +87,10 @@
     padding: 12px 16px 16px;
     border-top: 1px solid rgba(28, 31, 35, 8%);
     background: #fff;
+
+    @media (max-width: 768px) {
+      padding: 8px 8px max(8px, env(safe-area-inset-bottom, 8px));
+    }
   }
 
   // 有重连状态时，边界线交给状态区域，避免输入框上方出现双线。

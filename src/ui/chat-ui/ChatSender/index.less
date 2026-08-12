@@ -191,7 +191,6 @@
   &--single-line-action {
     .ant-sender {
       .ant-sender-content {
-        /* 输入框增高时，上传和发送操作保持贴近输入区底部。 */
         align-items: flex-end;
         padding-block: 6px;
       }
@@ -211,6 +210,20 @@
     .@{prefix}__upload-row,
     .@{prefix}__button-group {
       flex: none;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .ant-sender {
+      .ant-sender-content {
+        padding-block: 4px;
+        padding-inline: 4px;
+      }
+
+      .ant-sender-input {
+        font-size: 15px;
+        line-height: 22px;
+      }
     }
   }
 
@@ -343,4 +356,10 @@
 
 .@{prefix}__model-popup {
   min-width: 144px;
+}
+
+@media (max-width: 768px) {
+  .@{prefix}__model-popup {
+    min-width: 120px;
+  }
 }
