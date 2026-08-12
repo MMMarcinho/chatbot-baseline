@@ -170,3 +170,42 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    width: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+
+    &--left {
+      padding: 2px 0;
+    }
+
+    &--right {
+      width: auto;
+      padding: 8px 12px;
+      border-radius: 12px 4px 12px 12px;
+    }
+
+    &__markdown {
+      min-width: 0;
+      max-width: 100%;
+
+      a {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      pre {
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+      }
+
+      .@{class-prefix}-image {
+        max-width: 100%;
+      }
+    }
+  }
+}

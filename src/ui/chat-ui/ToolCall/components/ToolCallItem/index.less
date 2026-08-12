@@ -212,3 +212,34 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    &__summary {
+      display: flex;
+      width: 100%;
+      min-height: 32px;
+    }
+
+    &__title {
+      flex: 1;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    &__content {
+      margin-left: 0;
+      max-width: 100%;
+    }
+
+    &__payload,
+    &__plain {
+      max-width: 100%;
+      overscroll-behavior: contain;
+    }
+
+    &__output-sections {
+      padding: 8px;
+    }
+  }
+}

@@ -58,21 +58,31 @@ export function useConversationRuntime(conversationId: string) {
   const [streaming, setStreaming] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    setMessages([]);
+    setStreaming(false);
     setLoading(true);
     publishSelectedConversation(conversationId);
 
     queryConversation(conversationId)
       .then((history) => {
-        setMessages(history);
+        if (!cancelled) setMessages(history);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-    subscribeConversation(conversationId, (event) => {
+    const unsubscribe = subscribeConversation(conversationId, (event) => {
       if (event.chunk?.type === MessageChunkType.Status) {
         setStreaming(event.chunk?.status !== 'completed');
       }
       setMessages((current) => applyChunk(current, event));
     });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [conversationId]);
 
   return {

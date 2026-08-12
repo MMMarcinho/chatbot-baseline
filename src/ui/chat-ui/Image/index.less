@@ -252,3 +252,33 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    max-width: 100%;
+
+    &__preview {
+      padding: max(56px, env(safe-area-inset-top)) 12px
+        max(72px, env(safe-area-inset-bottom));
+    }
+
+    &__preview-toolbar {
+      right: 12px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 12px;
+      justify-content: center;
+      transform: none;
+    }
+
+    &__preview-slider {
+      width: min(120px, 30vw);
+    }
+
+    &__preview-close {
+      top: max(12px, env(safe-area-inset-top));
+      right: 12px;
+      width: 44px;
+      height: 44px;
+    }
+  }
+}

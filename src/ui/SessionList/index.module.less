@@ -16,6 +16,49 @@
   }
 }
 
+@media (max-width: 768px) {
+  .panel {
+    width: 100%;
+    min-width: 0;
+    border-right: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .searchBox {
+    padding: 8px 12px 12px;
+  }
+
+  .actionRow {
+    gap: 8px;
+  }
+
+  .searchInput,
+  .createBtn {
+    min-height: 44px;
+  }
+
+  .createBtn {
+    min-width: 44px;
+  }
+
+  .scrollWrapper {
+    overscroll-behavior: contain;
+  }
+
+  .tab {
+    min-height: 67px;
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .pinButton {
+    width: 36px;
+    min-height: 36px;
+    opacity: 0.55;
+  }
+}
+
 .searchBox {
   display: flex;
   flex-direction: column;

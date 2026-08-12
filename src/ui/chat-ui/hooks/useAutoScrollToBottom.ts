@@ -105,6 +105,8 @@ export interface IUseAutoScrollToBottomResult {
    * 主动滚动到底部，并恢复后续消息的自动跟随。
    */
   forceScrollToBottom: () => void;
+  /** 用户离开底部后是否收到过新内容。 */
+  hasNewContent: boolean;
 }
 
 /**
@@ -237,6 +239,9 @@ export function useAutoScrollToBottom(
   const preservedScrollPositionRef = React.useRef<IScrollPosition>();
   const shouldScrollToTopAfterLoadRef = React.useRef(false);
   const scrollIntentCleanupRef = React.useRef<() => void>();
+  const shouldFollowRef = React.useRef(true);
+  const hasObservedContentRef = React.useRef(false);
+  const [hasNewContent, setHasNewContent] = React.useState(false);
   const {
     scrollRef: stickScrollRef,
     contentRef: stickContentRef,
@@ -321,11 +326,38 @@ export function useAutoScrollToBottom(
    */
   function bindScrollIntentListener(scrollRoot: HTMLDivElement) {
     let previousTouchY: number | undefined;
+    let previousScrollTop = scrollRoot.scrollTop;
+    let pointerScrolling = false;
+    let userScrollDirection: 'up' | 'down' | undefined;
+
+    function updateFollowIntent() {
+      if (!userScrollDirection && pointerScrolling) {
+        if (scrollRoot.scrollTop < previousScrollTop) {
+          userScrollDirection = 'up';
+        } else if (scrollRoot.scrollTop > previousScrollTop) {
+          userScrollDirection = 'down';
+        }
+      }
+      previousScrollTop = scrollRoot.scrollTop;
+
+      if (!userScrollDirection) return;
+
+      if (userScrollDirection === 'up') {
+        shouldFollowRef.current = false;
+        stopScroll();
+      } else if (scrollViewRef.current?.getIsAtBottom()) {
+        shouldFollowRef.current = true;
+        setHasNewContent(false);
+      }
+
+      userScrollDirection = undefined;
+    }
 
     /**
      * 鼠标滚轮或触控板向上滚动时立即退出贴底状态。
      */
     function handleWheel(event: WheelEvent) {
+      userScrollDirection = event.deltaY < 0 ? 'up' : 'down';
       if (
         event.deltaY < 0 &&
         !hasScrollableAncestorBeforeRoot({
@@ -333,6 +365,7 @@ export function useAutoScrollToBottom(
           scrollRoot,
         })
       ) {
+        shouldFollowRef.current = false;
         stopScroll();
       }
     }
@@ -359,12 +392,40 @@ export function useAutoScrollToBottom(
           scrollRoot,
         })
       ) {
+        userScrollDirection = 'up';
+        shouldFollowRef.current = false;
         stopScroll();
+      } else if (
+        typeof previousTouchY === 'number' &&
+        typeof currentTouchY === 'number' &&
+        currentTouchY < previousTouchY
+      ) {
+        userScrollDirection = 'down';
       }
 
       previousTouchY = currentTouchY;
     }
 
+    function handleKeyDown(event: KeyboardEvent) {
+      if (!scrollRoot.contains(document.activeElement)) return;
+      if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) {
+        userScrollDirection = 'up';
+        shouldFollowRef.current = false;
+        stopScroll();
+      } else if (['ArrowDown', 'PageDown', 'End'].includes(event.key)) {
+        userScrollDirection = 'down';
+      }
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      if (event.target === scrollRoot) pointerScrolling = true;
+    }
+
+    function handlePointerUp() {
+      pointerScrolling = false;
+    }
+
+    scrollRoot.addEventListener('scroll', updateFollowIntent, { passive: true });
     scrollRoot.addEventListener('wheel', handleWheel, { passive: true });
     scrollRoot.addEventListener('touchstart', handleTouchStart, {
       passive: true,
@@ -372,11 +433,18 @@ export function useAutoScrollToBottom(
     scrollRoot.addEventListener('touchmove', handleTouchMove, {
       passive: true,
     });
+    scrollRoot.addEventListener('keydown', handleKeyDown);
+    scrollRoot.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointerup', handlePointerUp);
 
     scrollIntentCleanupRef.current = () => {
+      scrollRoot.removeEventListener('scroll', updateFollowIntent);
       scrollRoot.removeEventListener('wheel', handleWheel);
       scrollRoot.removeEventListener('touchstart', handleTouchStart);
       scrollRoot.removeEventListener('touchmove', handleTouchMove);
+      scrollRoot.removeEventListener('keydown', handleKeyDown);
+      scrollRoot.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerup', handlePointerUp);
     };
   }
 
@@ -533,6 +601,8 @@ export function useAutoScrollToBottom(
    * 主动发送消息时强制回到底部，并保持一小段时间以等待消息完成上屏。
    */
   function forceScrollToBottom() {
+    shouldFollowRef.current = true;
+    setHasNewContent(false);
     void scrollToBottom({
       animation: 'instant',
       duration: 120,
@@ -585,6 +655,17 @@ export function useAutoScrollToBottom(
   React.useLayoutEffect(() => {
     syncStickToBottomElements();
     restoreScrollPosition();
+
+    if (!hasObservedContentRef.current) {
+      hasObservedContentRef.current = true;
+      return;
+    }
+
+    if (shouldFollowRef.current) {
+      forceScrollToBottom();
+    } else {
+      setHasNewContent(true);
+    }
   }, watchValues);
 
   /**
@@ -619,6 +700,7 @@ export function useAutoScrollToBottom(
     scrollViewRef,
     scrollRootRef,
     bottomRef,
+    hasNewContent,
     ...stableActionsRef.current,
   };
 }

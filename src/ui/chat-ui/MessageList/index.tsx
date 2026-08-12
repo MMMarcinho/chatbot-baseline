@@ -362,6 +362,7 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    hasNewContent,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -734,6 +735,17 @@ function InnerMessageList(
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
           }}
         />
+      ) : null}
+      {!loading && hasData && hasNewContent ? (
+        <button
+          type="button"
+          className={`${classPrefix}__new-message`}
+          onClick={forceScrollToBottom}
+          aria-label="有新消息，滚动到底部"
+        >
+          <span aria-hidden="true">↓</span>
+          有新消息
+        </button>
       ) : null}
     </div>
   );

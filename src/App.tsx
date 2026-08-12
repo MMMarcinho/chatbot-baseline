@@ -6,7 +6,8 @@ import {
   MessageList,
 } from '@/index';
 import '@/ConversationLayout/index.less';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import { CloseOutlined, MenuOutlined } from '@ant-design/icons';
+import React, { useEffect, useRef, useState } from 'react';
 import styles from './App.module.less';
 import { useConversationRuntime } from './eval/useConversationRuntime';
 import type { ConversationSummary } from './types';
@@ -48,14 +49,33 @@ function App() {
   const [selectedConversationId, setSelectedConversationId] =
     useState('conversation-a');
   const [senderValue, setSenderValue] = useState('');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const messageListRef = useRef<IMessageListRef>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const { loading, messages, setMessages, streaming } = useConversationRuntime(
     selectedConversationId,
   );
 
-  useLayoutEffect(() => {
-    messageListRef.current?.scrollToBottom();
-  }, [messages]);
+  const selectedSession = sessions.find(
+    (session) => session.conversationId === selectedConversationId,
+  );
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+
+    drawerCloseRef.current?.focus();
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setDrawerOpen(false);
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [drawerOpen]);
+
+  function handleSelectConversation(conversationId: string) {
+    setSelectedConversationId(conversationId);
+    setDrawerOpen(false);
+  }
 
   function handleSend(value: string) {
     const text = value.trim();
@@ -75,18 +95,64 @@ function App() {
   return (
     <main className={styles.viewport} data-testid="eval-viewport">
       <div className={layoutStyles.root}>
-        <SessionList
-          sessions={sessions}
-          loading={false}
-          loaded
-          agentId={AGENT_ID}
-          selectedConversationId={selectedConversationId}
-          onSelect={setSelectedConversationId}
-          onCreate={() => undefined}
-          creating={false}
-          ready
+        <div
+          className={layoutStyles.drawerScrim}
+          data-open={drawerOpen ? 'true' : 'false'}
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden="true"
         />
+        <aside
+          className={layoutStyles.sessionPanel}
+          data-open={drawerOpen ? 'true' : 'false'}
+          aria-label="会话列表"
+        >
+          <div className={layoutStyles.drawerHeader}>
+            <div className={layoutStyles.drawerTitle}>
+              <span className={layoutStyles.agentMark}>AI</span>
+              <span>
+                <strong>AI Code Agent</strong>
+                <small>{sessions.length} 个会话 · 设备已连接</small>
+              </span>
+            </div>
+            <button
+              ref={drawerCloseRef}
+              type="button"
+              className={layoutStyles.drawerClose}
+              aria-label="关闭会话列表"
+              onClick={() => setDrawerOpen(false)}
+            >
+              <CloseOutlined />
+            </button>
+          </div>
+          <SessionList
+            sessions={sessions}
+            loading={false}
+            loaded
+            agentId={AGENT_ID}
+            selectedConversationId={selectedConversationId}
+            onSelect={handleSelectConversation}
+            onCreate={() => undefined}
+            creating={false}
+            ready
+          />
+        </aside>
         <div className={layoutStyles.conversationWrap}>
+          <header className={layoutStyles.mobileHeader}>
+            <button
+              type="button"
+              className={layoutStyles.mobileMenuButton}
+              aria-label="打开会话列表"
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen(true)}
+            >
+              <MenuOutlined />
+            </button>
+            <div className={layoutStyles.conversationHeading}>
+              <strong>{selectedSession?.title || '新会话'}</strong>
+              <span>AI Code Agent · {streaming ? '运行中' : '已连接'}</span>
+            </div>
+            <span className={layoutStyles.mobileHeaderSpacer} />
+          </header>
           <section
             className={conversationClass}
             data-testid="conversation"
@@ -94,6 +160,7 @@ function App() {
             data-loading={loading ? 'true' : 'false'}
           >
             <MessageList
+              key={selectedConversationId}
               ref={messageListRef}
               className={`${conversationClass}__message-list`}
               data={messages}

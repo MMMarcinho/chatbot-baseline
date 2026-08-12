@@ -96,6 +96,59 @@
       }
     }
   }
+
+  &__new-message {
+    position: absolute;
+    z-index: 4;
+    right: 50%;
+    bottom: 12px;
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: 1px solid rgba(88, 101, 242, 12%);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 95%);
+    box-shadow: 0 6px 18px rgba(34, 39, 74, 12%);
+    color: #5865f2;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    transform: translateX(50%);
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+
+    &:focus-visible {
+      outline: 2px solid rgba(88, 101, 242, 50%);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    overflow: hidden;
+
+    > [id='scrollView'] {
+      overflow-x: hidden !important;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    &__new-message {
+      min-height: 36px;
+      bottom: 12px;
+    }
+
+    &__back-top.ant-float-btn {
+      display: none;
+    }
+  }
 }
 
 @keyframes fix-assistant-message-list-top-loading {
