@@ -212,3 +212,27 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    &__content {
+      margin: 2px 0 0 12px;
+      max-width: calc(100% - 12px);
+    }
+
+    &__payload.@{code-block-prefix} {
+      max-height: 240px;
+      font-size: 11px;
+    }
+
+    &__io-title {
+      font-size: 10px;
+      padding: 4px 10px;
+    }
+
+    &__summary {
+      font-size: 11px;
+      gap: 4px;
+    }
+  }
+}

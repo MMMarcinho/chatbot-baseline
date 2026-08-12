@@ -6,7 +6,7 @@ import {
   MessageList,
 } from '@/index';
 import '@/ConversationLayout/index.less';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './App.module.less';
 import { useConversationRuntime } from './eval/useConversationRuntime';
 import type { ConversationSummary } from './types';
@@ -48,14 +48,19 @@ function App() {
   const [selectedConversationId, setSelectedConversationId] =
     useState('conversation-a');
   const [senderValue, setSenderValue] = useState('');
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const messageListRef = useRef<IMessageListRef>(null);
   const { loading, messages, setMessages, streaming } = useConversationRuntime(
     selectedConversationId,
   );
 
-  useLayoutEffect(() => {
-    messageListRef.current?.scrollToBottom();
-  }, [messages]);
+  const handleSelectSession = useCallback(
+    (conversationId: string) => {
+      setSelectedConversationId(conversationId);
+      setIsDrawerOpen(false);
+    },
+    [],
+  );
 
   function handleSend(value: string) {
     const text = value.trim();
@@ -72,21 +77,92 @@ function App() {
     setSenderValue('');
   }
 
+  useEffect(() => {
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape' && isDrawerOpen) {
+        setIsDrawerOpen(false);
+      }
+    }
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isDrawerOpen]);
+
+  function handleDrawerToggle() {
+    setIsDrawerOpen((prev) => !prev);
+  }
+
   return (
     <main className={styles.viewport} data-testid="eval-viewport">
       <div className={layoutStyles.root}>
-        <SessionList
-          sessions={sessions}
-          loading={false}
-          loaded
-          agentId={AGENT_ID}
-          selectedConversationId={selectedConversationId}
-          onSelect={setSelectedConversationId}
-          onCreate={() => undefined}
-          creating={false}
-          ready
-        />
+        <div
+          className={`${layoutStyles.sidebar} ${
+            isDrawerOpen ? layoutStyles.sidebarOpen : ''
+          }`}
+        >
+          {isDrawerOpen && (
+            <div
+              className={layoutStyles.drawerScrim}
+              role="button"
+              tabIndex={0}
+              aria-label="关闭会话列表"
+              onClick={() => setIsDrawerOpen(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') setIsDrawerOpen(false);
+              }}
+            />
+          )}
+          <div className={layoutStyles.sidebarPanel}>
+            <SessionList
+              sessions={sessions}
+              loading={false}
+              loaded
+              agentId={AGENT_ID}
+              selectedConversationId={selectedConversationId}
+              onSelect={handleSelectSession}
+              onCreate={() => undefined}
+              creating={false}
+              ready
+            />
+          </div>
+        </div>
         <div className={layoutStyles.conversationWrap}>
+          <nav className={layoutStyles.topbar} aria-label="会话导航">
+            <button
+              className={layoutStyles.menuButton}
+              type="button"
+              onClick={handleDrawerToggle}
+              aria-label="打开会话列表"
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="21" height="21">
+                <path
+                  d="M4 7.5h16M4 12h11M4 16.5h7"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+            <div className={layoutStyles.topbarTitle}>
+              <strong>
+                {sessions.find((s) => s.conversationId === selectedConversationId)
+                  ?.title || '新会话'}
+              </strong>
+              <span className={layoutStyles.topbarPresence}>
+                AI Code Agent{streaming ? ' · 运行中' : ''}
+              </span>
+            </div>
+            <button
+              className={layoutStyles.menuButton}
+              type="button"
+              aria-label="更多选项"
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="21" height="21">
+                <circle cx="6" cy="12" r="1.4" fill="currentColor" />
+                <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+                <circle cx="18" cy="12" r="1.4" fill="currentColor" />
+              </svg>
+            </button>
+          </nav>
           <section
             className={conversationClass}
             data-testid="conversation"
@@ -94,6 +170,7 @@ function App() {
             data-loading={loading ? 'true' : 'false'}
           >
             <MessageList
+              key={selectedConversationId}
               ref={messageListRef}
               className={`${conversationClass}__message-list`}
               data={messages}

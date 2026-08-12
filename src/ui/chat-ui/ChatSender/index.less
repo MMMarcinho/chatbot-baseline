@@ -344,3 +344,34 @@
 .@{prefix}__model-popup {
   min-width: 144px;
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    .ant-sender {
+      border-radius: 12px;
+      border-color: rgba(28, 31, 35, 0.08);
+      box-shadow: none;
+
+      &:focus-within {
+        border-color: rgba(28, 31, 35, 0.12);
+        box-shadow: 0 1px 4px rgba(18, 24, 40, 0.04);
+        transform: none;
+      }
+
+      .ant-sender-content {
+        padding-block: 4px;
+      }
+    }
+
+    &__command-panel {
+      border-radius: 12px;
+      right: 4px;
+      left: 4px;
+    }
+
+    &__model-select {
+      min-width: 96px;
+      max-width: 140px;
+    }
+  }
+}

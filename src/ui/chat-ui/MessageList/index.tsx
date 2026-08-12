@@ -362,6 +362,9 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    isAtBottom,
+    hasNewMessages,
+    clearNewMessages,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -414,6 +417,11 @@ function InnerMessageList(
   function handleBackTopClick() {
     shouldContinueLoadingToTopRef.current = true;
     prepareScrollToTopAfterLoad();
+  }
+
+  function handleNewMessagesClick() {
+    forceScrollToBottom();
+    clearNewMessages();
   }
 
   /**
@@ -734,6 +742,27 @@ function InnerMessageList(
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
           }}
         />
+      ) : null}
+      {hasNewMessages && !isAtBottom ? (
+        <button
+          type="button"
+          className={`${classPrefix}__new-messages`}
+          onClick={handleNewMessagesClick}
+          aria-label="有新消息，点击回到底部"
+        >
+          <span className={`${classPrefix}__new-messages-inner`}>
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true" width="11" height="11">
+              <path
+                d="M6 2v7M3.25 6.3 6 9.05 8.75 6.3"
+                stroke="currentColor"
+                strokeWidth="1.35"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            最新消息
+          </span>
+        </button>
       ) : null}
     </div>
   );

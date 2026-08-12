@@ -96,6 +96,54 @@
       }
     }
   }
+
+  // 悬浮「最新消息」提示按钮
+  &__new-messages {
+    position: absolute;
+    z-index: 3;
+    right: 0;
+    bottom: 16px;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+
+    > .@{prefix}__new-messages-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      border: 1px solid rgba(88, 101, 242, 0.12);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 6px 18px rgba(34, 39, 74, 0.12);
+      color: #5865f2;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 16px;
+      backdrop-filter: blur(10px);
+      transition: box-shadow 160ms ease, transform 160ms ease;
+
+      &:hover {
+        background: rgba(255, 255, 255, 1);
+        box-shadow: 0 8px 22px rgba(34, 39, 74, 0.16);
+      }
+    }
+
+    &:active > .@{prefix}__new-messages-inner {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba(88, 101, 242, 0.5);
+      outline-offset: 2px;
+      border-radius: 999px;
+    }
+  }
 }
 
 @keyframes fix-assistant-message-list-top-loading {
@@ -124,5 +172,13 @@
   .@{prefix}__ai-reply-typing-caret {
     opacity: 0.72;
     animation: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    &__new-messages {
+      bottom: 8px;
+    }
   }
 }

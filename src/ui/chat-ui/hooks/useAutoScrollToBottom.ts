@@ -105,6 +105,18 @@ export interface IUseAutoScrollToBottomResult {
    * 主动滚动到底部，并恢复后续消息的自动跟随。
    */
   forceScrollToBottom: () => void;
+  /**
+   * 用户当前是否位于底部附近（用于判断是否跟随新内容）。
+   */
+  isAtBottom: boolean;
+  /**
+   * 用户不在底部期间是否收到了新消息（用于展示"有新消息"提示）。
+   */
+  hasNewMessages: boolean;
+  /**
+   * 清除新消息标记，在用户点击提示后调用。
+   */
+  clearNewMessages: () => void;
 }
 
 /**
@@ -242,10 +254,14 @@ export function useAutoScrollToBottom(
     contentRef: stickContentRef,
     scrollToBottom,
     stopScroll,
+    isAtBottom,
   } = useStickToBottom({
     initial: 'instant',
     resize: 'instant',
   });
+  const [hasNewMessages, setHasNewMessages] = React.useState(false);
+  const userScrolledUpRef = React.useRef(false);
+  const initialDataSettledRef = React.useRef(false);
 
   /**
    * 优先复用已确认的滚动容器，仅在节点失效或列表迁移后重新查找。
@@ -266,6 +282,17 @@ export function useAutoScrollToBottom(
       bottomElement,
     });
   }
+
+  function clearNewMessages() {
+    setHasNewMessages(false);
+    userScrolledUpRef.current = false;
+  }
+
+  React.useEffect(() => {
+    if (isAtBottom) {
+      setHasNewMessages(false);
+    }
+  }, [isAtBottom]);
 
   /**
    * 取消普通历史加载后尚未执行的锚点校准任务。
@@ -585,6 +612,19 @@ export function useAutoScrollToBottom(
   React.useLayoutEffect(() => {
     syncStickToBottomElements();
     restoreScrollPosition();
+
+    const [, isLoading] = watchValues;
+
+    if (isLoading) return;
+
+    if (!initialDataSettledRef.current) {
+      initialDataSettledRef.current = true;
+      return;
+    }
+
+    if (!isAtBottom && watchValues[0]) {
+      setHasNewMessages(true);
+    }
   }, watchValues);
 
   /**
@@ -619,6 +659,9 @@ export function useAutoScrollToBottom(
     scrollViewRef,
     scrollRootRef,
     bottomRef,
+    isAtBottom,
+    hasNewMessages,
+    clearNewMessages,
     ...stableActionsRef.current,
   };
 }

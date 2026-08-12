@@ -14,10 +14,18 @@
   white-space: pre;
   word-break: normal;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
 
   :not(pre) > & {
     padding: 8px;
     background: #f6f8fa;
     border-radius: 6px;
+  }
+}
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    font-size: 11px;
+    line-height: 18px;
   }
 }
