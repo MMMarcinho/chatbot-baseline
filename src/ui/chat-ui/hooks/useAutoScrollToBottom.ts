@@ -82,6 +82,13 @@ interface IHasScrollableAncestorBeforeRootOptions {
 
 export interface IUseAutoScrollToBottomResult {
   /**
+   * 用户当前是否愿意继续跟随最新内容。
+   *
+   * true 表示视口停留在底部附近，新消息与流式 chunk 可以继续自动贴底；
+   * false 表示用户已主动向上浏览历史，任何新内容都不允许改变其滚动位置。
+   */
+  isFollowingBottom: boolean;
+  /**
    * 挂到 ScrollView 上，用于获取真实滚动节点。
    */
   scrollViewRef: React.RefObject<IScrollViewRef>;
@@ -105,7 +112,35 @@ export interface IUseAutoScrollToBottomResult {
    * 主动滚动到底部，并恢复后续消息的自动跟随。
    */
   forceScrollToBottom: () => void;
+  /**
+   * 读取当前的跟随意图，供事件回调在不依赖渲染快照的情况下判断。
+   */
+  getIsFollowingBottom: () => boolean;
+  /**
+   * 重置跟随意图为“愿意跟随”，但不移动视口。
+   *
+   * 用于切换会话这类重新开始一段阅读的场景：新会话的历史尚未加载完成，
+   * 此时不应该沿用上一段会话中用户向上浏览历史的意图。
+   */
+  resetFollowIntent: () => void;
 }
+
+/**
+ * 判断视口是否停留在底部附近。
+ *
+ * 阈值语义与 use-stick-to-bottom 的贴底判定保持一致，仅在无法读取其内部状态时使用。
+ */
+function getIsNearBottom(scrollRoot: HTMLDivElement) {
+  const distanceToBottom =
+    scrollRoot.scrollHeight - scrollRoot.scrollTop - scrollRoot.clientHeight;
+
+  return distanceToBottom <= NEAR_BOTTOM_FALLBACK_OFFSET_PX;
+}
+
+/**
+ * use-stick-to-bottom 内部的贴底判定偏移量，作为读不到其状态时的兜底阈值。
+ */
+const NEAR_BOTTOM_FALLBACK_OFFSET_PX = 70;
 
 /**
  * 判断当前元素是否是纵向滚动容器。
@@ -242,10 +277,84 @@ export function useAutoScrollToBottom(
     contentRef: stickContentRef,
     scrollToBottom,
     stopScroll,
+    state: stickState,
   } = useStickToBottom({
     initial: 'instant',
     resize: 'instant',
   });
+  /**
+   * 跟随意图的唯一事实来源是 use-stick-to-bottom 的贴底锁 `state.isAtBottom`：
+   * 它同时决定该库在内容增高时是否继续贴底，因此不再另外维护一份可能分叉的状态。
+   *
+   * 该字段每次变化都伴随库内部的 setState（`setIsAtBottom` 必然调用 `updateIsAtBottom`），
+   * 所以在渲染期读取它可以稳定拿到最新值，并随之重新渲染。
+   */
+  const isFollowingBottom = stickState.isAtBottom;
+  // 事件回调需要在渲染快照之外同步读取跟随意图，这里保存同一份语义。
+  const isFollowingBottomRef = React.useRef(isFollowingBottom);
+  // 程序触发滚动期间的“抑制窗口”计数，用于区分用户主动滚动和自动贴底。
+  const programmaticScrollDepthRef = React.useRef(0);
+  const programmaticScrollReleaseFrameRef = React.useRef<number>();
+
+  // 渲染期同步镜像，保证事件回调与视图看到同一个跟随意图。
+  isFollowingBottomRef.current = isFollowingBottom;
+
+  /**
+   * 同步跟随意图的镜像值。
+   *
+   * 真正的状态切换由 `stopScroll` / `scrollToBottom` 写入贴底锁完成，
+   * 这里只让同一 tick 内的后续回调立刻读到新语义，避免重复触发相同的意图变更。
+   */
+  function updateFollowIntent(nextIsFollowingBottom: boolean) {
+    isFollowingBottomRef.current = nextIsFollowingBottom;
+  }
+
+  /**
+   * 判断当前是否处于程序触发的滚动窗口内。
+   *
+   * 自动贴底、历史锚点校准和回顶都会写 scrollTop，这些滚动不代表用户意图，
+   * 必须与用户的手势输入区分开，否则会出现「自动滚动被误判成用户上滑」的循环。
+   */
+  function isProgrammaticScrolling() {
+    return programmaticScrollDepthRef.current > 0;
+  }
+
+  /**
+   * 打开程序滚动抑制窗口，并在滚动事件派发后的下一帧关闭。
+   *
+   * 浏览器的 scroll 事件是异步派发的，因此窗口需要跨过一帧而不是同步结束；
+   * 这里只用于标记「这次滚动由代码发起」，不承担任何时序补偿职责。
+   */
+  function runProgrammaticScroll(scrollAction: () => void) {
+    programmaticScrollDepthRef.current += 1;
+    scrollAction();
+
+    if (typeof programmaticScrollReleaseFrameRef.current === 'number') {
+      window.cancelAnimationFrame(programmaticScrollReleaseFrameRef.current);
+    }
+
+    programmaticScrollReleaseFrameRef.current = window.requestAnimationFrame(
+      () => {
+        programmaticScrollReleaseFrameRef.current = undefined;
+        programmaticScrollDepthRef.current = 0;
+      },
+    );
+  }
+
+  /**
+   * 在程序滚动抑制窗口内执行并返回结果，用于需要读取返回值的位置补偿逻辑。
+   */
+  function runProgrammaticScrollWithResult<TResult>(
+    scrollAction: () => TResult,
+  ): TResult {
+    let result: TResult | undefined;
+
+    runProgrammaticScroll(() => {
+      result = scrollAction();
+    });
+
+    return result as TResult;
+  }
 
   /**
    * 优先复用已确认的滚动容器，仅在节点失效或列表迁移后重新查找。
@@ -317,7 +426,37 @@ export function useAutoScrollToBottom(
   }
 
   /**
-   * 监听用户主动向上滚动的意图，绕开第三方库对 overflow 简写值的误判。
+   * 用户主动向上浏览历史：停止贴底，并记录“暂时不愿跟随”。
+   *
+   * 只由真实的用户手势调用，因此不会被自动贴底或锚点校准误触发。
+   */
+  function pauseFollowByUserIntent() {
+    // 命令式滚动（例如点击“有新消息”后的回底）显式声明忽略逃逸，
+    // 期间的零星滚轮抖动不应打断这次跳转，与第三方库的判定保持一致。
+    if (stickState.animation?.ignoreEscapes) {
+      return;
+    }
+
+    stopScroll();
+    updateFollowIntent(false);
+  }
+
+  /**
+   * 用户主动滚回底部附近：重新贴底并恢复自动跟随。
+   */
+  function resumeFollowByUserIntent() {
+    updateFollowIntent(true);
+    // 重新武装第三方库的贴底锁，并补齐距离底部的最后几像素。
+    runProgrammaticScroll(() => {
+      void scrollToBottom({ animation: 'instant' });
+    });
+  }
+
+  /**
+   * 监听用户主动滚动的意图，绕开第三方库对 overflow 简写值的误判。
+   *
+   * 向上手势立即暂停跟随；滚回底部附近后恢复跟随。
+   * 程序触发的滚动会跳过恢复判断，避免自动贴底与用户意图相互覆盖形成循环。
    */
   function bindScrollIntentListener(scrollRoot: HTMLDivElement) {
     let previousTouchY: number | undefined;
@@ -333,7 +472,7 @@ export function useAutoScrollToBottom(
           scrollRoot,
         })
       ) {
-        stopScroll();
+        pauseFollowByUserIntent();
       }
     }
 
@@ -359,10 +498,28 @@ export function useAutoScrollToBottom(
           scrollRoot,
         })
       ) {
-        stopScroll();
+        pauseFollowByUserIntent();
       }
 
       previousTouchY = currentTouchY;
+    }
+
+    /**
+     * 用户把视口滚回底部附近时恢复跟随。
+     *
+     * 流式内容持续增高时，第三方库会因为 resize 事件跳过自身的贴底恢复判断，
+     * 这里按当前真实滚动位置补上恢复语义，保证用户回到底部后能继续跟随。
+     */
+    function handleScroll() {
+      if (
+        isProgrammaticScrolling() ||
+        isFollowingBottomRef.current ||
+        !getIsNearBottom(scrollRoot)
+      ) {
+        return;
+      }
+
+      resumeFollowByUserIntent();
     }
 
     scrollRoot.addEventListener('wheel', handleWheel, { passive: true });
@@ -372,11 +529,13 @@ export function useAutoScrollToBottom(
     scrollRoot.addEventListener('touchmove', handleTouchMove, {
       passive: true,
     });
+    scrollRoot.addEventListener('scroll', handleScroll, { passive: true });
 
     scrollIntentCleanupRef.current = () => {
       scrollRoot.removeEventListener('wheel', handleWheel);
       scrollRoot.removeEventListener('touchstart', handleTouchStart);
       scrollRoot.removeEventListener('touchmove', handleTouchMove);
+      scrollRoot.removeEventListener('scroll', handleScroll);
     };
   }
 
@@ -413,7 +572,9 @@ export function useAutoScrollToBottom(
     }
 
     cancelRestoreSettlement();
+    // 加载更早历史必然意味着用户正在向上阅读，跟随意图同步置为暂停。
     stopScroll();
+    updateFollowIntent(false);
     preservedScrollPositionRef.current = {
       scrollTop: scrollRoot.scrollTop,
       scrollHeight: scrollRoot.scrollHeight,
@@ -429,7 +590,9 @@ export function useAutoScrollToBottom(
    * 标记由快捷回顶触发的历史加载，使新增历史后继续定位到顶部。
    */
   function prepareScrollToTopAfterLoad() {
+    // 用户明确要求回到最早的消息，跟随意图同步置为暂停。
     stopScroll();
+    updateFollowIntent(false);
     shouldScrollToTopAfterLoadRef.current = true;
   }
 
@@ -440,7 +603,9 @@ export function useAutoScrollToBottom(
     const scrollRoot = resolveScrollRoot();
 
     if (scrollRoot) {
-      scrollRoot.scrollTop = 0;
+      runProgrammaticScroll(() => {
+        scrollRoot.scrollTop = 0;
+      });
     }
   }
 
@@ -482,41 +647,50 @@ export function useAutoScrollToBottom(
         if (shouldScrollToTopAfterLoadRef.current) {
           keepScrollAtTop();
         } else if (preservedScrollPosition) {
-          const hasRestoredAnchor = restoreScrollAnchor({
-            scrollRoot,
-            anchor: preservedScrollPosition.anchor,
-            revealOffset: preservedScrollPosition.revealOffset,
-          });
+          // 历史插入后的位置补偿全部属于程序滚动，不能污染用户的跟随意图。
+          const hasRestoredAnchor = runProgrammaticScrollWithResult(() =>
+            restoreScrollAnchor({
+              scrollRoot,
+              anchor: preservedScrollPosition.anchor,
+              revealOffset: preservedScrollPosition.revealOffset,
+            }),
+          );
 
           // 消息节点被替换时，回退到内容高度差补偿，避免视口跳到列表顶部。
           if (!hasRestoredAnchor) {
             const scrollHeightDiff =
               scrollRoot.scrollHeight - preservedScrollPosition.scrollHeight;
 
-            scrollRoot.scrollTop = Math.max(
-              0,
-              preservedScrollPosition.scrollTop +
-                scrollHeightDiff -
-                preservedScrollPosition.revealOffset,
-            );
+            runProgrammaticScroll(() => {
+              scrollRoot.scrollTop = Math.max(
+                0,
+                preservedScrollPosition.scrollTop +
+                  scrollHeightDiff -
+                  preservedScrollPosition.revealOffset,
+              );
+            });
           }
 
           settleRestoreScrollFrameRef.current = window.requestAnimationFrame(
             () => {
-              restoreScrollAnchor({
-                scrollRoot,
-                anchor: preservedScrollPosition.anchor,
-                revealOffset: preservedScrollPosition.revealOffset,
+              runProgrammaticScroll(() => {
+                restoreScrollAnchor({
+                  scrollRoot,
+                  anchor: preservedScrollPosition.anchor,
+                  revealOffset: preservedScrollPosition.revealOffset,
+                });
               });
               settleRestoreScrollFrameRef.current = undefined;
             },
           );
 
           settleRestoreScrollTimerRef.current = window.setTimeout(() => {
-            restoreScrollAnchor({
-              scrollRoot,
-              anchor: preservedScrollPosition.anchor,
-              revealOffset: preservedScrollPosition.revealOffset,
+            runProgrammaticScroll(() => {
+              restoreScrollAnchor({
+                scrollRoot,
+                anchor: preservedScrollPosition.anchor,
+                revealOffset: preservedScrollPosition.revealOffset,
+              });
             });
             settleRestoreScrollTimerRef.current = undefined;
           }, 80);
@@ -530,14 +704,28 @@ export function useAutoScrollToBottom(
   }
 
   /**
-   * 主动发送消息时强制回到底部，并保持一小段时间以等待消息完成上屏。
+   * 命令式回到底部并恢复自动跟随。
+   *
+   * 用于首屏定位、切换会话定位、主动发送消息和点击“有新消息”提示。
+   * ignoreEscapes 保证跳转期间的零星滚动事件不会立刻把用户判定为退出跟随；
+   * duration 是第三方库用于等待内容上屏的窗口，不参与任何位置判断。
    */
   function forceScrollToBottom() {
-    void scrollToBottom({
-      animation: 'instant',
-      duration: 120,
-      ignoreEscapes: true,
+    updateFollowIntent(true);
+    runProgrammaticScroll(() => {
+      void scrollToBottom({
+        animation: 'instant',
+        duration: 120,
+        ignoreEscapes: true,
+      });
     });
+  }
+
+  /**
+   * 仅重置跟随意图，不移动视口。
+   */
+  function resetFollowIntent() {
+    updateFollowIntent(true);
   }
 
   const captureScrollPositionHandlerRef = React.useRef(captureScrollPosition);
@@ -545,6 +733,7 @@ export function useAutoScrollToBottom(
     prepareScrollToTopAfterLoad,
   );
   const forceScrollToBottomHandlerRef = React.useRef(forceScrollToBottom);
+  const resetFollowIntentHandlerRef = React.useRef(resetFollowIntent);
   const stableActionsRef =
     React.useRef<
       Pick<
@@ -552,12 +741,15 @@ export function useAutoScrollToBottom(
         | 'captureScrollPosition'
         | 'prepareScrollToTopAfterLoad'
         | 'forceScrollToBottom'
+        | 'getIsFollowingBottom'
+        | 'resetFollowIntent'
       >
     >();
 
   captureScrollPositionHandlerRef.current = captureScrollPosition;
   prepareScrollToTopAfterLoadHandlerRef.current = prepareScrollToTopAfterLoad;
   forceScrollToBottomHandlerRef.current = forceScrollToBottom;
+  resetFollowIntentHandlerRef.current = resetFollowIntent;
 
   if (!stableActionsRef.current) {
     stableActionsRef.current = {
@@ -578,6 +770,18 @@ export function useAutoScrollToBottom(
        */
       forceScrollToBottom() {
         forceScrollToBottomHandlerRef.current();
+      },
+      /**
+       * 从 ref 读取跟随意图，避免闭包捕获过期的渲染快照。
+       */
+      getIsFollowingBottom() {
+        return isFollowingBottomRef.current;
+      },
+      /**
+       * 通过 ref 调用最新实现，并保持对外函数引用稳定。
+       */
+      resetFollowIntent() {
+        resetFollowIntentHandlerRef.current();
       },
     };
   }
@@ -616,6 +820,7 @@ export function useAutoScrollToBottom(
   }, []);
 
   return {
+    isFollowingBottom,
     scrollViewRef,
     scrollRootRef,
     bottomRef,

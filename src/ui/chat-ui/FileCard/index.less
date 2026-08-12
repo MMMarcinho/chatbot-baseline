@@ -139,7 +139,7 @@
     }
   }
 
-  // 删除图标
+  // 删除图标：桌面端 hover 或键盘聚焦时出现，避免常显干扰阅读。
   &__remove-icon {
     position: absolute;
     top: -4px;
@@ -147,7 +147,9 @@
     font-size: 14px;
     color: rgba(0, 0, 0, 45%);
     cursor: pointer;
-    transition: all 0.3s ease;
+    opacity: 0;
+    pointer-events: none;
+    transition: color 0.3s ease, opacity 0.2s ease, transform 0.3s ease;
     background: #fff;
     border-radius: 50%;
 
@@ -166,9 +168,57 @@
     }
   }
 
+  &:hover &__remove-icon,
+  &__remove-icon:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
   // 可删除状态下的样式
   &--removable {
     cursor: pointer;
+  }
+}
+
+// 移动端附件卡片适配：宽度自适应，长文件名单行截断并保留类型与大小。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    // 固定 220px 在 390px 视口下会与内边距叠加导致溢出，改为自适应上限。
+    width: min(100%, 260px);
+    max-width: 100%;
+    min-width: 0;
+    padding: 8px;
+
+    &__preview {
+      width: 38px;
+      height: 38px;
+
+      &--icon {
+        font-size: 32px;
+      }
+    }
+
+    &__title {
+      font-size: 13px;
+      line-height: 20px;
+      // 长文件名保持单行截断，完整名称由 title 属性与预览承载。
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &__description {
+      font-size: 11px;
+    }
+
+    // 移动端没有 hover，删除入口常显并放大可点击面积。
+    &__remove-icon {
+      top: -6px;
+      right: -6px;
+      font-size: 18px;
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
 }
 

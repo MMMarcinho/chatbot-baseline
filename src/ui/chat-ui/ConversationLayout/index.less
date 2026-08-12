@@ -95,6 +95,23 @@
   }
 }
 
+// 移动端只做增量收敛：单栏占满宽度，输入区让出底部安全区。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    // 会话区宽度完全由父容器决定，任何子元素都不允许撑破视口。
+    max-width: 100%;
+    overflow-x: hidden;
+
+    &__sender {
+      padding: 8px 12px;
+      // 输入区始终停留在可视区底部，并额外让出底部安全区。
+      padding-bottom: calc(8px + var(--app-safe-area-bottom));
+      padding-left: calc(12px + var(--app-safe-area-left));
+      padding-right: calc(12px + var(--app-safe-area-right));
+    }
+  }
+}
+
 @keyframes chat-ai-reconnect-spin {
   to {
     transform: rotate(360deg);

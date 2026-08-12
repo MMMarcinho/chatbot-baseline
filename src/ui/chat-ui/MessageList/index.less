@@ -76,6 +76,60 @@
       infinite;
   }
 
+  // 用户查看历史期间收到新内容时的提示，浮在消息区底部且不遮挡输入区。
+  &__new-message {
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    justify-content: center;
+    padding: 0 16px;
+    // 容器只负责定位，点击事件交给内部按钮，避免遮挡下方消息。
+    pointer-events: none;
+  }
+
+  &__new-message-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 6px 12px;
+    border: 1px solid rgba(88, 101, 242, 12%);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 95%);
+    box-shadow: 0 6px 18px rgba(34, 39, 74, 12%);
+    color: #5865f2;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    pointer-events: auto;
+    backdrop-filter: blur(10px);
+    transition: background-color 160ms ease, transform 160ms ease;
+
+    &:hover {
+      background: #fff;
+    }
+
+    &:active {
+      transform: scale(0.96);
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba(88, 101, 242, 50%);
+      outline-offset: 2px;
+    }
+
+    svg {
+      flex: none;
+      width: 12px;
+      height: 12px;
+      stroke-width: 2;
+    }
+  }
+
   // 保持回顶按钮悬停态颜色不变，避免使用主题蓝色。
   &__back-top.ant-float-btn {
     --ant-btn-border-color-hover: var(--ant-btn-border-color);
@@ -94,6 +148,22 @@
       .ant-float-btn-icon svg {
         color: rgba(0, 0, 0, 88%);
       }
+    }
+  }
+}
+
+// 移动端消息列表适配：独立稳定的纵向滚动容器，且不产生横向滚动。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    max-width: 100%;
+    // 横向溢出必须由代码块等子容器自己消化，列表层直接裁掉。
+    overflow-x: hidden;
+
+    // ScrollView 的真实滚动节点：仅纵向滚动，并阻止滚动链传导到页面。
+    &__scroll-root {
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
     }
   }
 }

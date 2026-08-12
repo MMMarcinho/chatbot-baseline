@@ -344,3 +344,53 @@
 .@{prefix}__model-popup {
   min-width: 144px;
 }
+
+// 移动端输入区适配：占满宽度、保证触摸目标，并让附件区在自身内部滚动。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    width: 100%;
+    min-width: 0;
+
+    .ant-sender {
+      // 桌面端的 108px 下限在窄屏无意义，输入框宽度完全交给父容器。
+      min-width: 0;
+      width: 100%;
+    }
+
+    // 附件与引用较多时在头部内部横向滚动，不撑破输入区。
+    .ant-sender-header-content {
+      max-width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+    }
+
+    &--single-line-action {
+      .ant-sender {
+        .ant-sender-input {
+          // 与设计稿的移动端正文一致，并规避 iOS 聚焦时的自动缩放。
+          font-size: 16px;
+          line-height: 23px;
+          // autoSize 负责随内容增高，这里限定最大高度后转为内部滚动。
+          max-height: 104px;
+          overflow-y: auto;
+        }
+
+        .ant-sender-prefix .ant-btn,
+        .ant-sender-actions-list .ant-btn {
+          // 上传与发送按钮保持不小于 40px 的可点击面积。
+          min-width: 40px;
+          min-height: 40px;
+        }
+      }
+    }
+
+    // 命令面板在窄屏内保持可读，超长列表在自身内部滚动。
+    &__command-panel {
+      max-width: 100%;
+
+      &__list {
+        max-height: 240px;
+      }
+    }
+  }
+}

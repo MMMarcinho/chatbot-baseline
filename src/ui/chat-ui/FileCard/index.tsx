@@ -191,7 +191,6 @@ export const FileCard = memo((props: IFileCardProps) => {
     onRemove,
   } = props || {};
 
-  const [isHovered, setIsHovered] = useState(false);
   const isUploading = status === 'uploading';
   const isError = status === 'error';
 
@@ -262,8 +261,6 @@ export const FileCard = memo((props: IFileCardProps) => {
         [`${classPrefix}--removable`]: removable,
       })}
       style={style}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
       {!!isUploading && !!percent && (
         <div
@@ -273,12 +270,21 @@ export const FileCard = memo((props: IFileCardProps) => {
       )}
       {renderPreview()}
       <div className={`${classPrefix}__content`}>
-        <div className={`${classPrefix}__title`}>{name || '未命名文件'}</div>
+        <div className={`${classPrefix}__title`} title={name}>
+          {name || '未命名文件'}
+        </div>
         {renderDescription()}
       </div>
-      {removable && isHovered && (
+      {/*
+        删除入口改由 CSS 控制显隐：桌面端仍是 hover 出现，
+        移动端没有 hover，改为常显，否则附件无法删除。
+      */}
+      {removable && (
         <CloseCircleFilled
           className={`${classPrefix}__remove-icon`}
+          role="button"
+          tabIndex={0}
+          aria-label={`删除附件 ${name || '未命名文件'}`}
           onClick={handleRemove}
         />
       )}

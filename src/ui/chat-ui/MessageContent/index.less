@@ -152,6 +152,47 @@
   }
 }
 
+// 移动端消息正文适配：长内容在自身区域换行或滚动，不撑破消息列。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    // 默认 break-all 会把普通英文单词切断，窄屏改为按需断行。
+    word-break: break-word;
+    overflow-wrap: anywhere;
+
+    &--right {
+      // 气泡收敛内边距与圆角，避免窄屏下正文可用宽度过小。
+      padding: 8px 12px;
+      border-radius: 12px 4px 12px 12px;
+    }
+
+    &__markdown {
+      // 代码块在自身内部横向滚动，不带动整个页面。
+      pre {
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+      }
+
+      // 表格同样在自身容器内滚动。
+      table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      // 图片与附件预览不超出移动端视口。
+      .@{class-prefix}-image {
+        max-width: 100%;
+      }
+
+      img {
+        max-width: 100% !important;
+        height: auto;
+      }
+    }
+  }
+}
+
 @keyframes loading-bar-text-shine {
   0% {
     transform: translateX(0);

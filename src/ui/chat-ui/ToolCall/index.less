@@ -79,3 +79,15 @@
     }
   }
 }
+
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    // 聚合工具调用整体宽度受限于消息列，展开后不撑破页面。
+    width: 100%;
+
+    &__group-items {
+      // 嵌套层级在窄屏下收敛缩进，避免深层工具调用被挤压。
+      padding-left: 8px;
+    }
+  }
+}

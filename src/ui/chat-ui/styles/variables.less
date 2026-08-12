@@ -1,1 +1,5 @@
 @class-prefix: fau;
+
+// 移动端与桌面端断点互斥：<= 768px 走移动端增量覆盖，>= 769px 完整保留桌面端样式。
+@mobile-max-width: 768px;
+@desktop-min-width: @mobile-max-width + 1;

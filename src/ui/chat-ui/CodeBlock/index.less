@@ -21,3 +21,13 @@
     border-radius: 6px;
   }
 }
+
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    // 代码块自身承载横向滚动，并阻止滚动链传导到页面。
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}

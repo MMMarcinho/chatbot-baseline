@@ -340,3 +340,84 @@
     font-size: 16px;
   }
 }
+
+// 移动端消息区适配：收敛头像列宽与外边距，让正文获得更多可用宽度。
+@media (max-width: @mobile-max-width) {
+  @mobile-avatar-size: 32px;
+  @mobile-avatar-gap: 8px;
+  @mobile-avatar-space: @mobile-avatar-size + @mobile-avatar-gap;
+
+  .@{prefix} {
+    // 长英文与连续字符按需断行，中文与正常单词仍保持自然换行。
+    word-break: break-word;
+    overflow-wrap: anywhere;
+
+    &__group {
+      margin: 12px;
+
+      &__avatar {
+        width: @mobile-avatar-size;
+        min-width: @mobile-avatar-size;
+
+        &__img,
+        &__fallback {
+          width: @mobile-avatar-size;
+          min-width: @mobile-avatar-size;
+          height: @mobile-avatar-size;
+          font-size: 12px;
+        }
+
+        [class~='fim-avatar__image'] {
+          width: @mobile-avatar-size - 2px;
+          min-width: @mobile-avatar-size - 2px;
+          height: @mobile-avatar-size - 2px;
+        }
+
+        &__name {
+          max-width: @mobile-avatar-size;
+        }
+      }
+
+      &__body {
+        max-width: calc(100% - @mobile-avatar-space);
+      }
+
+      &--left {
+        .@{prefix}__group__avatar {
+          margin-right: @mobile-avatar-gap;
+        }
+
+        .@{prefix}__group__body {
+          // 窄屏不再为对侧预留整个头像宽度，避免正文可用宽度被过度压缩。
+          padding-right: @mobile-avatar-gap;
+        }
+      }
+
+      &--right {
+        .@{prefix}__group__avatar {
+          margin-left: @mobile-avatar-gap;
+        }
+
+        .@{prefix}__group__body {
+          padding-left: @mobile-avatar-gap;
+        }
+      }
+    }
+
+    &__body {
+      &__content {
+        word-break: break-word;
+        overflow-wrap: anywhere;
+      }
+
+      // 移动端没有 hover，底部 meta 常显以保留时间与复制入口。
+      &__meta {
+        opacity: 1;
+      }
+
+      &__meta__agent-name {
+        max-width: 96px;
+      }
+    }
+  }
+}

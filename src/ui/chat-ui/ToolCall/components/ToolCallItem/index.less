@@ -212,3 +212,47 @@
     }
   }
 }
+
+// 移动端工具调用适配：摘要行可收缩，参数与结果在自身区域换行或滚动。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    &__summary {
+      // inline-flex 在窄屏下会按内容宽度伸展，改为块级 flex 以便正确收缩。
+      display: flex;
+      width: 100%;
+      gap: 4px;
+      padding: 4px 0;
+    }
+
+    &__content {
+      // 展开内容与摘要左对齐差值收敛，为长参数留出更多宽度。
+      margin-left: 12px;
+      max-width: calc(100% - 12px);
+    }
+
+    &__io {
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    &__payload {
+      max-width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+
+      &.@{code-block-prefix} {
+        padding: 8px !important;
+        // 窄屏收敛详情高度，超长输出在自身区域内滚动。
+        max-height: 240px;
+      }
+    }
+
+    &__payload.@{diff-viewer-prefix} {
+      height: 240px;
+    }
+
+    &__output-sections {
+      padding: 8px;
+    }
+  }
+}
