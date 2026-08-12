@@ -21,6 +21,8 @@ interface SessionListProps {
   creating: boolean;
   /** WS 是否就绪(未就绪时按钮禁用) */
   ready: boolean;
+  /** 自定义类名，用于移动端抽屉等容器内覆盖面板宽度。 */
+  className?: string;
 }
 
 const formatTime = (gmt?: string) => {
@@ -47,6 +49,7 @@ const SessionList: React.FC<SessionListProps> = ({
   onCreate,
   creating,
   ready,
+  className,
 }) => {
   const [searchText, setSearchText] = useState('');
   // 单实例页面直接使用会话的 deviceId 作为置顶存储维度。
@@ -142,7 +145,7 @@ const SessionList: React.FC<SessionListProps> = ({
   };
 
   return (
-    <div className={styles.panel}>
+    <div className={[styles.panel, className].filter(Boolean).join(' ')}>
       <div className={styles.searchBox}>
         <div className={styles.actionRow}>
           <Input

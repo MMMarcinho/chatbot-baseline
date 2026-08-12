@@ -17,7 +17,7 @@ import { LoadingOutlined } from 'antd-icons6';
 import { useSetState } from 'ahooks';
 import { FloatButton, Spin } from 'antd6';
 import cls from 'classnames';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import React from 'react';
 import './index.less';
 import {
@@ -229,6 +229,8 @@ interface IGetMessageItemKeyOptions {
 interface IMessageListState {
   /** 消息内容超过一屏半时，才展示快捷回顶按钮。 */
   shouldShowBackTop: boolean;
+  /** 用户浏览历史期间收到新内容时，展示回到底部的提示条。 */
+  hasNewMessages: boolean;
 }
 
 /**
@@ -362,6 +364,8 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    isAtBottom,
+    escapedFromLock,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -372,13 +376,22 @@ function InnerMessageList(
   const previousLoadingMoreRef = React.useRef(loadingMore);
   const shouldShowBackTopRef = React.useRef(false);
   const hasInitialScrolledRef = React.useRef(false);
+  const hasNewMessagesRef = React.useRef(false);
+  const previousDataRef = React.useRef(data);
   const displayDataRef = React.useRef<
     Array<IMessageItem | IToolCallAggregated>
   >([]);
   const [messageListState, setMessageListState] =
     useSetState<IMessageListState>({
       shouldShowBackTop: false,
+      hasNewMessages: false,
     });
+  /**
+   * 用户是否愿意继续跟随新内容：位于底部附近且未主动向上滚动退出跟随。
+   */
+  const isFollowingNewContent = isAtBottom && !escapedFromLock;
+  const isFollowingNewContentRef = React.useRef(isFollowingNewContent);
+  isFollowingNewContentRef.current = isFollowingNewContent;
 
   React.useImperativeHandle(
     ref,
@@ -477,6 +490,61 @@ function InnerMessageList(
     hasInitialScrolledRef.current = true;
     forceScrollToBottom();
   }, [forceScrollToBottom, hasData, loading]);
+
+  /**
+   * 同步「有新消息」提示条状态，相同状态不重复触发渲染。
+   */
+  function updateHasNewMessages(hasNewMessages: boolean) {
+    if (hasNewMessagesRef.current === hasNewMessages) {
+      return;
+    }
+
+    hasNewMessagesRef.current = hasNewMessages;
+    setMessageListState({ hasNewMessages });
+  }
+
+  /**
+   * 新消息或流式 chunk 到达时：用户处于底部跟随区则由贴底控制器继续贴底；
+   * 用户正在浏览历史则不强制打断，仅展示回到底部的提示条。
+   */
+  React.useEffect(() => {
+    if (previousDataRef.current === data) {
+      return;
+    }
+    previousDataRef.current = data;
+
+    if (loading || !data?.length) {
+      return;
+    }
+
+    updateHasNewMessages(!isFollowingNewContentRef.current);
+  }, [data, loading]);
+
+  /**
+   * 会话切换等重新加载开始时隐藏提示条，避免残留上一个会话的提示。
+   */
+  React.useEffect(() => {
+    if (loading) {
+      updateHasNewMessages(false);
+    }
+  }, [loading]);
+
+  /**
+   * 用户主动滚回底部附近恢复自动跟随时，同步隐藏提示条。
+   */
+  React.useEffect(() => {
+    if (isFollowingNewContent) {
+      updateHasNewMessages(false);
+    }
+  }, [isFollowingNewContent]);
+
+  /**
+   * 点击提示条回到底部并恢复后续消息的自动跟随。
+   */
+  function handleNewMessageHintClick() {
+    updateHasNewMessages(false);
+    forceScrollToBottom();
+  }
 
   /**
    * 内容或容器尺寸变化时，判断消息是否已超过一屏半。
@@ -606,6 +674,7 @@ function InnerMessageList(
       ) : (
         <ScrollView
           ref={scrollViewRef}
+          className={`${classPrefix}__scroll-view`}
           onScrollToTop={handleScrollToTopRef.current}
           scrollTopDistance={scrollTopDistance}
         >
@@ -711,6 +780,21 @@ function InnerMessageList(
           <div ref={bottomRef} />
         </ScrollView>
       )}
+      {!loading && hasData && messageListState.hasNewMessages ? (
+        <button
+          type="button"
+          className={cls(`${classPrefix}__new-message-hint`, {
+            [`${classPrefix}__new-message-hint--raised`]:
+              messageListState.shouldShowBackTop,
+          })}
+          data-testid="new-message-hint"
+          aria-label="有新消息，点击滚动到底部"
+          onClick={handleNewMessageHintClick}
+        >
+          <ArrowDown aria-hidden="true" />
+          <span>有新消息</span>
+        </button>
+      ) : null}
       {!loading &&
       hasData &&
       showBackTop &&

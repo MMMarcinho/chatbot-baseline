@@ -101,6 +101,15 @@
   }
 }
 
+@media (max-width: 768px) {
+  .@{prefix} {
+    // 移动端输入区收窄边距，并为底部安全区（Home 指示条）预留空间。
+    &__sender {
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}__reconnect-status-indicator {
     animation: none;

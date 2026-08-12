@@ -344,3 +344,21 @@
 .@{prefix}__model-popup {
   min-width: 144px;
 }
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    .ant-sender {
+      // 输入字号提升到 16px，避免 iOS Safari 聚焦输入框时自动放大页面。
+      .ant-sender-input {
+        font-size: 16px;
+      }
+    }
+
+    // 发送、加载与附件入口保持不小于 44px 的触屏可点击区域。
+    .ant-sender-actions-btn.ant-btn,
+    .ant-sender-prefix .ant-btn.ant-btn-icon-only {
+      width: 44px;
+      height: 44px;
+    }
+  }
+}

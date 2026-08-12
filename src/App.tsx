@@ -6,9 +6,12 @@ import {
   MessageList,
 } from '@/index';
 import '@/ConversationLayout/index.less';
+import { Drawer } from 'antd';
+import { Menu, X } from 'lucide-react';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import styles from './App.module.less';
 import { useConversationRuntime } from './eval/useConversationRuntime';
+import { useIsMobile } from './hooks/useIsMobile';
 import type { ConversationSummary } from './types';
 import layoutStyles from './ui/layout.module.less';
 import SessionList from './ui/SessionList';
@@ -48,14 +51,23 @@ function App() {
   const [selectedConversationId, setSelectedConversationId] =
     useState('conversation-a');
   const [senderValue, setSenderValue] = useState('');
+  const [sessionDrawerOpen, setSessionDrawerOpen] = useState(false);
+  const isMobile = useIsMobile();
   const messageListRef = useRef<IMessageListRef>(null);
   const { loading, messages, setMessages, streaming } = useConversationRuntime(
     selectedConversationId,
   );
+  // 历史消息请求完成后统一定位到底部：首次进入与切换会话都会经历 loading 从 true 到 false。
+  const previousLoadingRef = useRef(loading);
 
   useLayoutEffect(() => {
-    messageListRef.current?.scrollToBottom();
-  }, [messages]);
+    const wasLoading = previousLoadingRef.current;
+    previousLoadingRef.current = loading;
+
+    if (wasLoading && !loading) {
+      messageListRef.current?.scrollToBottom();
+    }
+  }, [loading]);
 
   function handleSend(value: string) {
     const text = value.trim();
@@ -70,23 +82,67 @@ function App() {
     };
     setMessages((current) => [...current, message]);
     setSenderValue('');
+    // 发送是明确的看最新消息意图，主动回到底部并恢复自动跟随。
+    messageListRef.current?.scrollToBottom();
   }
+
+  function handleDrawerSelect(conversationId: string) {
+    setSelectedConversationId(conversationId);
+    setSessionDrawerOpen(false);
+  }
+
+  const selectedSession = sessions.find(
+    (session) => session.conversationId === selectedConversationId,
+  );
+
+  const sessionListProps = {
+    sessions,
+    loading: false,
+    loaded: true,
+    agentId: AGENT_ID,
+    selectedConversationId,
+    onCreate: () => undefined,
+    creating: false,
+    ready: true,
+  } as const;
 
   return (
     <main className={styles.viewport} data-testid="eval-viewport">
       <div className={layoutStyles.root}>
-        <SessionList
-          sessions={sessions}
-          loading={false}
-          loaded
-          agentId={AGENT_ID}
-          selectedConversationId={selectedConversationId}
-          onSelect={setSelectedConversationId}
-          onCreate={() => undefined}
-          creating={false}
-          ready
-        />
+        {!isMobile ? (
+          <SessionList
+            {...sessionListProps}
+            onSelect={setSelectedConversationId}
+          />
+        ) : null}
         <div className={layoutStyles.conversationWrap}>
+          {isMobile ? (
+            <header className={styles.mobileTopbar}>
+              <button
+                type="button"
+                className={styles.mobileTopbarButton}
+                aria-label="打开会话列表"
+                aria-haspopup="dialog"
+                aria-expanded={sessionDrawerOpen}
+                data-testid="session-drawer-open"
+                onClick={() => setSessionDrawerOpen(true)}
+              >
+                <Menu size={21} aria-hidden="true" />
+              </button>
+              <div className={styles.mobileTopbarHeading}>
+                <strong>{selectedSession?.title || '新会话'}</strong>
+                <span className={styles.mobileTopbarPresence}>
+                  {streaming
+                    ? 'AI Code Agent · 正在输入'
+                    : 'AI Code Agent'}
+                </span>
+              </div>
+              <span
+                className={styles.mobileTopbarSpacer}
+                aria-hidden="true"
+              />
+            </header>
+          ) : null}
           <section
             className={conversationClass}
             data-testid="conversation"
@@ -110,6 +166,56 @@ function App() {
             />
           </section>
         </div>
+        {isMobile ? (
+          <Drawer
+            open={sessionDrawerOpen}
+            onClose={() => setSessionDrawerOpen(false)}
+            placement="left"
+            width="min(326px, 85vw)"
+            closable={false}
+            maskClosable
+            keyboard
+            className={styles.sessionDrawer}
+            styles={{
+              body: { padding: 0 },
+              mask: {
+                background: 'rgba(20, 22, 30, 0.28)',
+                backdropFilter: 'blur(1px)',
+              },
+            }}
+          >
+            <div className={styles.drawerContent}>
+              <div className={styles.drawerHeader}>
+                <div className={styles.drawerTitle}>
+                  <span className={styles.drawerAgentMark} aria-hidden="true">
+                    AI
+                  </span>
+                  <span className={styles.drawerTitleText}>
+                    <strong>AI Code Agent</strong>
+                    <small>{sessions.length} 个会话</small>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={styles.drawerClose}
+                  aria-label="关闭会话列表"
+                  data-testid="session-drawer-close"
+                  onClick={() => setSessionDrawerOpen(false)}
+                >
+                  <X size={19} aria-hidden="true" />
+                </button>
+              </div>
+              <div className={styles.drawerBody}>
+                <SessionList
+                  {...sessionListProps}
+                  className={styles.drawerSessionList}
+                  onSelect={handleDrawerSelect}
+                />
+              </div>
+              <div className={styles.drawerFooter}>会话仅保存在当前设备</div>
+            </div>
+          </Drawer>
+        ) : null}
       </div>
     </main>
   );

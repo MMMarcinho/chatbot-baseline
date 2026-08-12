@@ -8,6 +8,55 @@
   height: 100%;
   min-height: 0;
 
+  // 独立纵向滚动容器：横向始终裁切，滚动不链到外层页面。
+  &__scroll-view {
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  // 用户浏览历史期间收到新内容时，展示回到底部的提示条。
+  &__new-message-hint {
+    position: absolute;
+    z-index: 5;
+    bottom: 12px;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    max-width: calc(100% - 32px);
+    padding: 6px 12px;
+    border: 1px solid rgba(88, 101, 242, 12%);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 95%);
+    box-shadow: 0 6px 18px rgba(34, 39, 74, 12%);
+    color: #5865f2;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: translateX(-50%);
+    backdrop-filter: blur(10px);
+    -webkit-tap-highlight-color: transparent;
+
+    svg {
+      flex: none;
+      width: 12px;
+      height: 12px;
+    }
+
+    &:hover {
+      background: rgba(246, 247, 255, 98%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba(88, 101, 242, 48%);
+      outline-offset: 2px;
+    }
+  }
+
   // 默认占位内容居中展示，业务可通过自定义节点完全替换。
   &__status {
     display: flex;
@@ -124,5 +173,30 @@
   .@{prefix}__ai-reply-typing-caret {
     opacity: 0.72;
     animation: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .@{prefix} {
+    // 移动端隐藏纵向滚动条，保持消息流干净。
+    &__scroll-view {
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    // 触屏通过快速滑动即可回顶，隐藏快捷回顶按钮避免与提示条重叠。
+    &__back-top {
+      display: none;
+    }
+  }
+}
+
+// 桌面端提示条与快捷回顶按钮同时出现时，向上错位避免重叠。
+@media (min-width: 769px) {
+  .@{prefix}__new-message-hint--raised {
+    bottom: 56px;
   }
 }

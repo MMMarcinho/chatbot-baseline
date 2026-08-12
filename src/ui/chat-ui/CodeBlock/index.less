@@ -14,6 +14,9 @@
   white-space: pre;
   word-break: normal;
   overflow: auto;
+  // 代码块内部横向滚动不链到外层页面，避免触发移动端页面级滑动。
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 
   :not(pre) > & {
     padding: 8px;

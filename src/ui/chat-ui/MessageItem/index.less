@@ -340,3 +340,72 @@
     font-size: 16px;
   }
 }
+
+@media (max-width: 768px) {
+  // 移动端收窄消息间距与头像尺寸，为消息列释放更多可用宽度。
+  .@{prefix}__group {
+    margin: 12px;
+
+    &__avatar {
+      width: 32px;
+      min-width: 32px;
+
+      &__img,
+      &__fallback {
+        width: 32px;
+        min-width: 32px;
+        height: 32px;
+        font-size: 12px;
+      }
+
+      &__name {
+        max-width: 32px;
+      }
+    }
+
+    &__body {
+      max-width: calc(100% - 44px);
+    }
+
+    &--left {
+      .@{prefix}__group__avatar {
+        margin-right: 12px;
+      }
+
+      .@{prefix}__group__body {
+        padding-right: 44px;
+      }
+    }
+
+    &--right {
+      .@{prefix}__group__avatar {
+        margin-left: 12px;
+      }
+
+      .@{prefix}__group__body {
+        padding-left: 44px;
+      }
+    }
+  }
+
+  .@{prefix}__body {
+    // 触屏没有稳定 hover，复制与时间等 meta 信息保持可见。
+    &__meta {
+      opacity: 1;
+    }
+  }
+
+  .@{prefix} .x-markdown {
+    // 长 URL、长英文与连续字符在消息列内强制折行，不撑破页面。
+    overflow-wrap: anywhere;
+
+    pre {
+      max-width: 100%;
+    }
+
+    // table 默认不参与 overflow 滚动，转为块级后过宽表格在自身内部横滚。
+    table:not([class]) {
+      display: block;
+    }
+  }
+}

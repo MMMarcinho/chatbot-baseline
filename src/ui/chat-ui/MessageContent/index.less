@@ -162,6 +162,22 @@
   }
 }
 
+@media (max-width: 768px) {
+  .@{prefix} {
+    // 移动端图片与附件预览不超出消息列宽度。
+    &__markdown {
+      .@{class-prefix}-image {
+        max-width: 100%;
+      }
+
+      img {
+        max-width: 100%;
+        height: auto;
+      }
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .@{prefix} {
     &__markdown--reconnecting::after {

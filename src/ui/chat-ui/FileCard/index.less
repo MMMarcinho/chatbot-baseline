@@ -172,6 +172,13 @@
   }
 }
 
+@media (max-width: 768px) {
+  .@{prefix} {
+    // 移动端附件卡片收窄上限，长文件名在卡片内截断，不超出视口。
+    max-width: min(260px, 100%);
+  }
+}
+
 // 上传中动画
 @keyframes loading-gradient {
   0% {
