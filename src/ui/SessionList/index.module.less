@@ -16,6 +16,29 @@
   }
 }
 
+// 抽屉形态：宽度与背景交给抽屉容器，列表本身只负责铺满。
+.panelDrawer {
+  width: 100%;
+  border-right: none;
+  background: transparent;
+  backdrop-filter: none;
+
+  :global([data-theme='dark']) & {
+    background: transparent;
+    border-right: none;
+  }
+
+  // 触摸端保持可点区域和置顶按钮常驻可见。
+  .tab {
+    padding: 12px 10px;
+  }
+
+  .pinButton {
+    width: 36px;
+    opacity: 1;
+  }
+}
+
 .searchBox {
   display: flex;
   flex-direction: column;

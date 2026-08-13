@@ -1,7 +1,18 @@
 .viewport {
-  width: 100vw;
+  // 100vw 会把纵向滚动条宽度算进来，从而在桌面端产生横向滚动；改用百分比铺满 #root。
+  width: 100%;
+  // 100dvh 跟随移动端浏览器工具栏的收起/展开，避免底部输入区被地址栏遮挡。
   height: 100vh;
+  height: 100dvh;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+// 移动端（与 MOBILE_MEDIA_QUERY 保持一致）：软键盘弹出时以浏览器上报的可见高度为准，
+// 变量由 src/hooks/useVisualViewportHeight.ts 写入；缺失时回退到 100dvh。
+@media (max-width: 768px) {
+  .viewport {
+    height: var(--app-visual-viewport-height, 100dvh);
+  }
 }

@@ -340,3 +340,41 @@
     font-size: 16px;
   }
 }
+
+// 移动端：把桌面端为对侧预留的整块头像宽度收窄，并让 meta 常驻可见(触摸端没有 hover)。
+@media (max-width: @mobile-max-width) {
+  @mobile-opposite-space: 16px;
+
+  .@{prefix} {
+    // anywhere 同时参与 min-content 计算，保证长 URL / 连续字符能让 flex 子项收缩。
+    overflow-wrap: anywhere;
+
+    &__group {
+      margin: 12px;
+
+      &__body {
+        max-width: calc(100% - @avatar-space);
+      }
+
+      &--left .@{prefix}__group__body {
+        padding-right: @mobile-opposite-space;
+      }
+
+      &--right .@{prefix}__group__body {
+        padding-left: @mobile-opposite-space;
+      }
+    }
+
+    &__body__meta {
+      opacity: 1;
+    }
+
+    &__body__meta__agent-name {
+      max-width: 96px;
+    }
+
+    &__options {
+      opacity: 1;
+    }
+  }
+}

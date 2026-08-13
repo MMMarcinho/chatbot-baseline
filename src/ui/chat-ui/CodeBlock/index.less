@@ -10,10 +10,14 @@
   font-size: 12px;
   line-height: 20px;
   max-width: 100%;
+  min-width: 0;
   tab-size: 2;
   white-space: pre;
   word-break: normal;
   overflow: auto;
+  // 代码块横向滚动到边界后不再把滚动传递给页面，避免整页出现横向位移。
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 
   :not(pre) > & {
     padding: 8px;

@@ -229,6 +229,34 @@
   }
 }
 
+// 移动端：预览层收窄留白并避开安全区，保证图片和工具条完整可见。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    &__preview {
+      padding: calc(56px + env(safe-area-inset-top, 0px)) 12px
+        calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+
+    &__preview-toolbar {
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      max-width: calc(100% - 24px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    &__preview-slider {
+      width: 88px;
+    }
+
+    &__preview-close {
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      right: 12px;
+      width: 44px;
+      height: 44px;
+    }
+  }
+}
+
 @keyframes image-preview-fade-in {
   from {
     opacity: 0;

@@ -95,6 +95,18 @@
   }
 }
 
+// 移动端：收窄输入区留白，并把底部安全区并入输入区而不是消息区。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    &__sender {
+      padding: 8px 12px;
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      padding-left: max(12px, env(safe-area-inset-left, 0px));
+      padding-right: max(12px, env(safe-area-inset-right, 0px));
+    }
+  }
+}
+
 @keyframes chat-ai-reconnect-spin {
   to {
     transform: rotate(360deg);

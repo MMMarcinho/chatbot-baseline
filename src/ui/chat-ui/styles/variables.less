@@ -1,1 +1,5 @@
 @class-prefix: fau;
+
+// 移动端断点上界；>= 769px 保持桌面端两栏布局与既有样式不变。
+// 与 src/hooks/useMediaQuery.ts 中的 MOBILE_MEDIA_QUERY 保持一致。
+@mobile-max-width: 768px;

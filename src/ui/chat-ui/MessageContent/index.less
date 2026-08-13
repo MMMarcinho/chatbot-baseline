@@ -152,6 +152,35 @@
   }
 }
 
+// 移动端：正文按可用宽度收缩，图片与表格不得超出视口。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+
+    &__markdown {
+      // Markdown 内的图片(含通用 Image 组件)统一让位于消息列宽度。
+      .@{class-prefix}-image,
+      img:not([class]) {
+        max-width: 100%;
+        height: auto;
+      }
+
+      // 表格保留单元格不换行的阅读体验，改为在自己的区域内横向滚动。
+      table:not([class]) {
+        display: block;
+        width: max-content;
+        max-width: 100%;
+        overflow-x: auto;
+      }
+    }
+
+    &__collapse-content--collapsed {
+      max-height: 240px;
+    }
+  }
+}
+
 @keyframes loading-bar-text-shine {
   0% {
     transform: translateX(0);

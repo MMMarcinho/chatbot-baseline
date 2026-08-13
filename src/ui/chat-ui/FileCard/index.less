@@ -170,6 +170,33 @@
   &--removable {
     cursor: pointer;
   }
+
+  // 移动端：附件卡片按可用宽度收缩，删除按钮内收避免被消息列裁掉。
+  @media (max-width: @mobile-max-width) {
+    width: min(100%, 260px);
+    max-width: 100%;
+    padding: 8px;
+
+    &__preview {
+      width: 40px;
+      height: 40px;
+
+      &--icon {
+        font-size: 32px;
+      }
+    }
+
+    &__title {
+      font-size: 13px;
+      line-height: 20px;
+    }
+
+    &__remove-icon {
+      top: 2px;
+      right: 2px;
+      font-size: 16px;
+    }
+  }
 }
 
 // 上传中动画

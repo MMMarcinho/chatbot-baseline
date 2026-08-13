@@ -17,7 +17,7 @@ import { LoadingOutlined } from 'antd-icons6';
 import { useSetState } from 'ahooks';
 import { FloatButton, Spin } from 'antd6';
 import cls from 'classnames';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import React from 'react';
 import './index.less';
 import {
@@ -70,6 +70,13 @@ export interface IMessageListProps extends Partial<ScrollViewProps> {
    * Agent 名称，assistant 角色消息使用
    */
   agentName?: string;
+  /**
+   * 当前会话标识。
+   *
+   * 变化即视为切换会话：重置“是否跟随最新消息”的意图，
+   * 并在新会话历史加载完成后重新定位到新会话底部。
+   */
+  conversationId?: string;
   /**
    * 是否正在加载列表数据
    */
@@ -229,6 +236,31 @@ interface IGetMessageItemKeyOptions {
 interface IMessageListState {
   /** 消息内容超过一屏半时，才展示快捷回顶按钮。 */
   shouldShowBackTop: boolean;
+  /** 用户正在浏览历史期间收到了新内容，需要提示而不是强行拉回底部。 */
+  hasUnreadLatest: boolean;
+}
+
+interface IHasNewTailContentOptions {
+  /** 上一次渲染使用的展示数据。 */
+  previousData: Array<IMessageItem | IToolCallAggregated>;
+  /** 本次渲染使用的展示数据。 */
+  nextData: Array<IMessageItem | IToolCallAggregated>;
+}
+
+/**
+ * 判断列表尾部是否产生了新内容（新增消息或流式 chunk 追加）。
+ *
+ * 向上加载历史只会在头部插入，尾部引用保持不变，因此不会被误判为新消息。
+ */
+function hasNewTailContent(options: IHasNewTailContentOptions) {
+  const { previousData, nextData } = options;
+  const nextTailItem = nextData[nextData.length - 1];
+
+  if (!nextTailItem) {
+    return false;
+  }
+
+  return previousData[previousData.length - 1] !== nextTailItem;
 }
 
 /**
@@ -322,6 +354,7 @@ function InnerMessageList(
     data,
     agentAvatarUrl,
     agentName,
+    conversationId,
     loading,
     showAiTyping = false,
     loadingMore,
@@ -362,6 +395,7 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    isFollowingLatest,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -375,9 +409,13 @@ function InnerMessageList(
   const displayDataRef = React.useRef<
     Array<IMessageItem | IToolCallAggregated>
   >([]);
+  const previousDisplayDataRef = React.useRef<
+    Array<IMessageItem | IToolCallAggregated>
+  >([]);
   const [messageListState, setMessageListState] =
     useSetState<IMessageListState>({
       shouldShowBackTop: false,
+      hasUnreadLatest: false,
     });
 
   React.useImperativeHandle(
@@ -467,7 +505,18 @@ function InnerMessageList(
   const hasData = displayData.length > 0;
 
   /**
-   * 首次会话加载完成且消息已经挂载后触发一次贴底，后续重新加载不打断用户阅读。
+   * 切换会话时重置定位状态，使新会话在历史加载完成后重新定位到自己的底部。
+   *
+   * 用 layout effect 保证它先于下方的首屏贴底判断执行。
+   */
+  React.useLayoutEffect(() => {
+    hasInitialScrolledRef.current = false;
+    previousDisplayDataRef.current = [];
+    setMessageListState({ hasUnreadLatest: false });
+  }, [conversationId, setMessageListState]);
+
+  /**
+   * 会话历史加载完成且消息已经挂载后触发一次贴底，后续重新加载不打断用户阅读。
    */
   React.useEffect(() => {
     if (loading || !hasData || hasInitialScrolledRef.current) {
@@ -475,8 +524,48 @@ function InnerMessageList(
     }
 
     hasInitialScrolledRef.current = true;
+    // 首屏内容本身不算“新消息”，同步比较基准避免这一帧误闪提示。
+    previousDisplayDataRef.current = displayData;
     forceScrollToBottom();
-  }, [forceScrollToBottom, hasData, loading]);
+  }, [displayData, forceScrollToBottom, hasData, loading]);
+
+  /**
+   * 用户浏览历史期间收到新内容时只做提示，不改变其阅读位置。
+   */
+  React.useEffect(() => {
+    const previousData = previousDisplayDataRef.current;
+
+    previousDisplayDataRef.current = displayData;
+
+    if (
+      loading ||
+      !hasData ||
+      isFollowingLatest ||
+      !hasInitialScrolledRef.current ||
+      !hasNewTailContent({ previousData, nextData: displayData })
+    ) {
+      return;
+    }
+
+    setMessageListState({ hasUnreadLatest: true });
+  }, [displayData, hasData, isFollowingLatest, loading, setMessageListState]);
+
+  /**
+   * 恢复跟随（滚回底部或点击提示）后立即撤下提示。
+   */
+  React.useEffect(() => {
+    if (isFollowingLatest) {
+      setMessageListState({ hasUnreadLatest: false });
+    }
+  }, [isFollowingLatest, setMessageListState]);
+
+  /**
+   * 点击新消息提示：回到底部并恢复自动跟随。
+   */
+  function handleUnreadLatestClick() {
+    setMessageListState({ hasUnreadLatest: false });
+    forceScrollToBottom();
+  }
 
   /**
    * 内容或容器尺寸变化时，判断消息是否已超过一屏半。
@@ -711,6 +800,19 @@ function InnerMessageList(
           <div ref={bottomRef} />
         </ScrollView>
       )}
+      {!loading && hasData && messageListState.hasUnreadLatest ? (
+        <button
+          type="button"
+          className={cls(`${classPrefix}__unread-latest`, {
+            [`${classPrefix}__unread-latest--with-back-top`]:
+              showBackTop && messageListState.shouldShowBackTop,
+          })}
+          onClick={handleUnreadLatestClick}
+        >
+          <ArrowDown size={14} aria-hidden="true" />
+          <span>有新消息</span>
+        </button>
+      ) : null}
       {!loading &&
       hasData &&
       showBackTop &&

@@ -118,9 +118,12 @@
   &__payload {
     border-radius: 0;
     max-width: 100%;
+    min-width: 0;
     opacity: 1;
     overflow-x: auto;
     overflow-y: visible;
+    // 参数/输出滚动到边界后不再把滚动传递给消息列表或页面。
+    overscroll-behavior: contain;
 
     &.@{code-block-prefix} {
       display: block;
@@ -186,6 +189,35 @@
 
     &::-webkit-scrollbar-thumb:hover {
       background: rgba(0, 0, 0, 25%);
+    }
+  }
+
+  // 移动端：收窄详情缩进与高度上限，让超长参数/输出只在自己的区域内滚动。
+  @media (max-width: @mobile-max-width) {
+    &__summary {
+      padding: 6px 4px;
+    }
+
+    &__content {
+      margin-left: 10px;
+      max-width: calc(100% - 10px);
+    }
+
+    &__io-title {
+      padding: 6px 8px;
+    }
+
+    &__payload.@{code-block-prefix} {
+      padding: 8px !important;
+      max-height: 240px;
+    }
+
+    &__payload.@{diff-viewer-prefix} {
+      height: 240px;
+    }
+
+    &__output-sections {
+      padding: 8px;
     }
   }
 

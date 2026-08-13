@@ -341,6 +341,37 @@
   }
 }
 
+// 移动端：抬高输入字号避免 iOS 自动放大，并保证操作按钮的可点面积。
+@media (max-width: @mobile-max-width) {
+  .@{prefix} {
+    .ant-sender {
+      min-width: 0;
+    }
+
+    .ant-sender-input {
+      // iOS Safari 在字号小于 16px 的输入框获焦时会自动放大页面。
+      font-size: 16px;
+      line-height: 22px;
+    }
+
+    .ant-sender-actions-btn,
+    .ant-btn.ant-btn-icon-only {
+      width: 36px;
+      min-width: 36px;
+      height: 36px;
+    }
+
+    &__model-select {
+      min-width: 92px;
+      max-width: 132px;
+    }
+
+    &__command-panel__list {
+      max-height: 200px;
+    }
+  }
+}
+
 .@{prefix}__model-popup {
   min-width: 144px;
 }

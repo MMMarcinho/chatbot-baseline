@@ -4,6 +4,8 @@ body,
   width: 100%;
   height: 100%;
   margin: 0;
+  /* 页面级别不允许出现横向滚动，超长内容只能在自己的区域内换行或滚动 */
+  overflow-x: hidden;
 }
 
 html {
@@ -12,6 +14,9 @@ html {
     'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   color: rgba(0, 0, 0, 0.88);
   background: #fff;
+  /* 移动端横竖屏切换时禁止浏览器自动放大正文字号 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 * {
