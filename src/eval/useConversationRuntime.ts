@@ -56,6 +56,16 @@ export function useConversationRuntime(conversationId: string) {
   const [messages, setMessages] = useState<IMessageItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [streaming, setStreaming] = useState(false);
+  const [activeConversationId, setActiveConversationId] =
+    useState(conversationId);
+
+  // 会话切换时在渲染阶段同步重置，避免旧会话消息短暂闪现或污染新会话的加载态。
+  if (activeConversationId !== conversationId) {
+    setActiveConversationId(conversationId);
+    setMessages([]);
+    setLoading(true);
+    setStreaming(false);
+  }
 
   useEffect(() => {
     setLoading(true);

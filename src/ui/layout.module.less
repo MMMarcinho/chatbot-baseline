@@ -36,3 +36,233 @@
     }
   }
 }
+
+// 桌面端会话列表侧栏，移动端(≤768px)隐藏。
+.sidebar {
+  display: flex;
+  flex-shrink: 0;
+  height: 100%;
+  min-width: 0;
+}
+
+// 顶部导航栏与消息/输入区之间的会话主体容器。
+.conversationBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+// ── 移动端顶部导航栏 ──────────────────────────────────────────────
+.mobileTopBar {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: env(safe-area-inset-top, 0px) 8px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  background: #fff;
+
+  :global([data-theme='dark']) & {
+    background: #1a1e26;
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.menuButton {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  &:active {
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(88, 101, 242, 0.5);
+    outline-offset: 2px;
+  }
+}
+
+.topBarSpacer {
+  flex: 0 0 44px;
+  width: 44px;
+}
+
+.conversationHeading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+
+  strong {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #1c1f23;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+    letter-spacing: -0.18px;
+  }
+}
+
+.presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: #92969d;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+
+  i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #1da56f;
+    box-shadow: 0 0 0 2px rgba(29, 165, 111, 0.12);
+  }
+}
+
+// ── 移动端会话列表抽屉 ────────────────────────────────────────────
+.drawerContent {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  padding: 12px 12px 8px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.drawerTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  > span:last-child {
+    min-width: 0;
+  }
+
+  strong {
+    display: block;
+    color: #1c1f23;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  small {
+    display: block;
+    color: #92969d;
+    font-size: 11px;
+    line-height: 14px;
+  }
+}
+
+.agentMark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #5865f2;
+  box-shadow: 0 5px 12px rgba(88, 101, 242, 0.2);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.drawerClose {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:active {
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(88, 101, 242, 0.5);
+    outline-offset: 2px;
+  }
+}
+
+// 抽屉内复用 SessionList 时，覆盖其 300px 固定宽度与右侧边框。
+.sessionListPanel {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  width: 100% !important;
+  border-right: 0 !important;
+  background: #fff !important;
+}
+
+// ── 移动端断点(≤768px) ────────────────────────────────────────────
+@media (max-width: 768px) {
+  .sidebar {
+    display: none;
+  }
+
+  .mobileTopBar {
+    display: flex;
+  }
+
+  // 收窄消息组外边距，让消息与输入区占满可用宽度。
+  .conversationBody :global(.fau-message-item__group) {
+    margin: 12px 10px;
+  }
+
+  // Markdown 图片收敛到容器宽度，避免固定 400px 上限撑破窄屏。
+  .conversationBody :global(.fau-message-content__markdown .fau-image),
+  .conversationBody :global(.fau-message-content__markdown img) {
+    max-width: 100%;
+  }
+
+  // 输入区底部预留 iOS 底部安全区。
+  .conversationBody :global(.fau-ai-conversation__sender) {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}

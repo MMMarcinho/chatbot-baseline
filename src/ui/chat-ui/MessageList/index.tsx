@@ -17,7 +17,7 @@ import { LoadingOutlined } from 'antd-icons6';
 import { useSetState } from 'ahooks';
 import { FloatButton, Spin } from 'antd6';
 import cls from 'classnames';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import React from 'react';
 import './index.less';
 import {
@@ -362,6 +362,7 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    isAtBottom,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -371,7 +372,7 @@ function InnerMessageList(
   const shouldContinueLoadingToTopRef = React.useRef(false);
   const previousLoadingMoreRef = React.useRef(loadingMore);
   const shouldShowBackTopRef = React.useRef(false);
-  const hasInitialScrolledRef = React.useRef(false);
+  const previousLoadingRef = React.useRef(loading);
   const displayDataRef = React.useRef<
     Array<IMessageItem | IToolCallAggregated>
   >([]);
@@ -379,6 +380,10 @@ function InnerMessageList(
     useSetState<IMessageListState>({
       shouldShowBackTop: false,
     });
+  // 用户离开底部期间收到新内容时，展示「有新消息」提示。
+  const [hasNewMessage, setHasNewMessage] = React.useState(false);
+  const isAtBottomRef = React.useRef(isAtBottom);
+  isAtBottomRef.current = isAtBottom;
 
   React.useImperativeHandle(
     ref,
@@ -414,6 +419,14 @@ function InnerMessageList(
   function handleBackTopClick() {
     shouldContinueLoadingToTopRef.current = true;
     prepareScrollToTopAfterLoad();
+  }
+
+  /**
+   * 点击「有新消息」提示后回到最新内容，并恢复自动跟随。
+   */
+  function handleNewMessageClick() {
+    setHasNewMessage(false);
+    forceScrollToBottom();
   }
 
   /**
@@ -467,16 +480,40 @@ function InnerMessageList(
   const hasData = displayData.length > 0;
 
   /**
-   * 首次会话加载完成且消息已经挂载后触发一次贴底，后续重新加载不打断用户阅读。
+   * 历史消息加载完成(loading 由 true 转为 false)时定位到底部，
+   * 统一覆盖「首次进入会话」与「切换会话」两种场景。
    */
   React.useEffect(() => {
-    if (loading || !hasData || hasInitialScrolledRef.current) {
+    const wasLoading = previousLoadingRef.current;
+    previousLoadingRef.current = loading;
+
+    if (wasLoading && !loading && hasData) {
+      forceScrollToBottom();
+    }
+  }, [forceScrollToBottom, hasData, loading]);
+
+  /**
+   * 用户未停留在底部附近时收到新内容，提示「有新消息」；
+   * 停留底部时保持静默，由贴底控制器继续跟随。
+   */
+  React.useEffect(() => {
+    if (loading || !hasData) {
       return;
     }
 
-    hasInitialScrolledRef.current = true;
-    forceScrollToBottom();
-  }, [forceScrollToBottom, hasData, loading]);
+    if (!isAtBottomRef.current) {
+      setHasNewMessage(true);
+    }
+  }, [data, hasData, loading, showAiTyping]);
+
+  /**
+   * 用户主动滚回底部附近后清除「有新消息」提示并恢复自动跟随。
+   */
+  React.useEffect(() => {
+    if (isAtBottom) {
+      setHasNewMessage(false);
+    }
+  }, [isAtBottom]);
 
   /**
    * 内容或容器尺寸变化时，判断消息是否已超过一屏半。
@@ -734,6 +771,17 @@ function InnerMessageList(
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
           }}
         />
+      ) : null}
+      {!loading && hasData && hasNewMessage ? (
+        <button
+          type="button"
+          className={`${classPrefix}__new-message`}
+          onClick={handleNewMessageClick}
+          aria-label="有最新消息，点击滚动到底部"
+        >
+          <ArrowDown aria-hidden="true" />
+          <span>有新消息</span>
+        </button>
       ) : null}
     </div>
   );
