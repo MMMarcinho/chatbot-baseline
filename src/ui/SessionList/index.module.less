@@ -14,6 +14,22 @@
     background: rgba(22, 25, 31, 0.6);
     border-right: 1px solid rgba(255, 255, 255, 0.05);
   }
+
+  // 移动端由外层抽屉容器决定宽度，列表本身铺满抽屉。
+  @media (max-width: 768px) {
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    border-right: none;
+    background: transparent;
+    backdrop-filter: none;
+
+    :global([data-theme='dark']) & {
+      background: transparent;
+      border-right: none;
+    }
+  }
 }
 
 .searchBox {

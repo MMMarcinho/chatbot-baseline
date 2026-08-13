@@ -150,6 +150,27 @@
     margin-top: 8px;
     min-width: 0;
   }
+
+  @media (max-width: 768px) {
+    max-width: 100%;
+    // 长 URL / 连续英文在窄屏必须能在任意位置断开。
+    overflow-wrap: anywhere;
+
+    &--right {
+      padding: 8px 12px;
+    }
+
+    &__markdown {
+      // 图片按容器宽度自适应，不再突破移动端视口。
+      .@{class-prefix}-image {
+        max-width: 100%;
+      }
+    }
+
+    &__collapse-content--collapsed {
+      max-height: 240px;
+    }
+  }
 }
 
 @keyframes loading-bar-text-shine {

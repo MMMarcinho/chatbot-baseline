@@ -4,6 +4,14 @@ body,
   width: 100%;
   height: 100%;
   margin: 0;
+  /* 应用自身负责所有滚动，页面级横向滚动一律视为布局溢出。 */
+  overflow-x: hidden;
+}
+
+body {
+  /* 移动端下拉/上滑时不牵连页面本身，避免橡皮筋影响消息容器。 */
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
 }
 
 html {

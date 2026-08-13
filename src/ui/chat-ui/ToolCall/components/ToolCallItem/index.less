@@ -88,6 +88,8 @@
 
   &__content {
     display: grid;
+    // grid 默认 auto 列会被超宽子项撑开，必须显式约束为容器宽度。
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     margin: 2px 0 0 18px;
     min-width: 0;
@@ -158,6 +160,7 @@
 
   &__output-sections {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     min-width: 0;
     padding: 8px 12px;
@@ -209,6 +212,32 @@
       background-repeat: no-repeat;
       animation: tool-call-shimmer 2s ease-in-out infinite;
       pointer-events: none;
+    }
+  }
+
+  @media (max-width: 768px) {
+    // 窄屏收窄展开区缩进，并压低详情高度，避免单个工具调用占满整屏。
+    &__content {
+      margin-left: 10px;
+      max-width: calc(100% - 10px);
+    }
+
+    &__summary {
+      // 触屏可点区域不小于 32px，同时保持标题省略不换行。
+      min-height: 32px;
+      padding: 6px 4px;
+    }
+
+    &__payload.@{code-block-prefix} {
+      max-height: 240px;
+    }
+
+    &__payload.@{diff-viewer-prefix} {
+      height: 240px;
+    }
+
+    &__output-sections {
+      padding: 8px;
     }
   }
 }

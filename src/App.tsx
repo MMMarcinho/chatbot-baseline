@@ -6,14 +6,19 @@ import {
   MessageList,
 } from '@/index';
 import '@/ConversationLayout/index.less';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import cls from 'classnames';
+import { Menu, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import styles from './App.module.less';
 import { useConversationRuntime } from './eval/useConversationRuntime';
 import type { ConversationSummary } from './types';
 import layoutStyles from './ui/layout.module.less';
 import SessionList from './ui/SessionList';
+import { useIsMobile } from './ui/useIsMobile';
 
 const AGENT_ID = 'chatbot-demo-agent';
+
+const SESSION_DRAWER_ID = 'session-drawer';
 
 const sessions: ConversationSummary[] = [
   {
@@ -48,14 +53,77 @@ function App() {
   const [selectedConversationId, setSelectedConversationId] =
     useState('conversation-a');
   const [senderValue, setSenderValue] = useState('');
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const messageListRef = useRef<IMessageListRef>(null);
+  const drawerToggleRef = useRef<HTMLButtonElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const hasOpenedDrawerRef = useRef(false);
+  const isMobile = useIsMobile();
   const { loading, messages, setMessages, streaming } = useConversationRuntime(
     selectedConversationId,
   );
+  const activeSession = sessions.find(
+    (session) => session.conversationId === selectedConversationId,
+  );
 
-  useLayoutEffect(() => {
-    messageListRef.current?.scrollToBottom();
-  }, [messages]);
+  /**
+   * 回到桌面断点时收起抽屉，保证两栏布局不残留移动端状态。
+   */
+  useEffect(() => {
+    if (!isMobile) {
+      setIsDrawerOpen(false);
+    }
+  }, [isMobile]);
+
+  /**
+   * 抽屉展开期间支持 Escape 关闭。
+   */
+  useEffect(() => {
+    if (!isDrawerOpen) {
+      return undefined;
+    }
+
+    /** 捕获 Escape 键关闭抽屉。 */
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsDrawerOpen(false);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isDrawerOpen]);
+
+  /**
+   * 展开后把焦点移入抽屉，关闭后归还给触发按钮。
+   */
+  useEffect(() => {
+    if (!isMobile) {
+      return;
+    }
+
+    if (isDrawerOpen) {
+      hasOpenedDrawerRef.current = true;
+      drawerCloseRef.current?.focus();
+      return;
+    }
+
+    // 首屏渲染时抽屉本就是关闭的，此处不应抢占焦点。
+    if (hasOpenedDrawerRef.current) {
+      drawerToggleRef.current?.focus();
+    }
+  }, [isDrawerOpen, isMobile]);
+
+  /**
+   * 选择会话后切换并收起抽屉，回到消息区域。
+   */
+  function handleSelectConversation(conversationId: string) {
+    setSelectedConversationId(conversationId);
+    setIsDrawerOpen(false);
+  }
 
   function handleSend(value: string) {
     const text = value.trim();
@@ -70,22 +138,70 @@ function App() {
     };
     setMessages((current) => [...current, message]);
     setSenderValue('');
+    // 主动发送是明确的跟随意图，需要回到底部并恢复自动跟随。
+    messageListRef.current?.scrollToBottom();
   }
 
   return (
     <main className={styles.viewport} data-testid="eval-viewport">
       <div className={layoutStyles.root}>
-        <SessionList
-          sessions={sessions}
-          loading={false}
-          loaded
-          agentId={AGENT_ID}
-          selectedConversationId={selectedConversationId}
-          onSelect={setSelectedConversationId}
-          onCreate={() => undefined}
-          creating={false}
-          ready
-        />
+        <header className={layoutStyles.mobileTopbar}>
+          <button
+            ref={drawerToggleRef}
+            type="button"
+            className={layoutStyles.drawerToggle}
+            aria-label="打开会话列表"
+            aria-controls={SESSION_DRAWER_ID}
+            aria-expanded={isDrawerOpen}
+            onClick={() => setIsDrawerOpen(true)}
+          >
+            <Menu aria-hidden="true" size={20} />
+          </button>
+          <h1 className={layoutStyles.mobileTitle}>
+            {activeSession?.title || '会话'}
+          </h1>
+          <span aria-hidden="true" className={layoutStyles.mobileTopbarSpacer} />
+        </header>
+
+        {isMobile && isDrawerOpen ? (
+          <div
+            aria-hidden="true"
+            className={layoutStyles.drawerScrim}
+            onClick={() => setIsDrawerOpen(false)}
+          />
+        ) : null}
+
+        <div
+          id={SESSION_DRAWER_ID}
+          className={cls(layoutStyles.sessionPanel, {
+            [layoutStyles.sessionPanelOpen]: isDrawerOpen,
+          })}
+          role={isMobile ? 'dialog' : undefined}
+          aria-modal={isMobile ? true : undefined}
+          aria-label={isMobile ? '会话列表' : undefined}
+        >
+          <button
+            ref={drawerCloseRef}
+            type="button"
+            className={layoutStyles.drawerClose}
+            aria-label="关闭会话列表"
+            onClick={() => setIsDrawerOpen(false)}
+          >
+            <X aria-hidden="true" size={18} />
+          </button>
+          <SessionList
+            sessions={sessions}
+            loading={false}
+            loaded
+            agentId={AGENT_ID}
+            selectedConversationId={selectedConversationId}
+            onSelect={handleSelectConversation}
+            onCreate={() => undefined}
+            creating={false}
+            ready
+          />
+        </div>
+
         <div className={layoutStyles.conversationWrap}>
           <section
             className={conversationClass}
@@ -99,6 +215,7 @@ function App() {
               data={messages}
               agentName="AI Code Agent"
               loading={loading}
+              sessionId={selectedConversationId}
               showAiTyping={streaming}
             />
             <ChatSender

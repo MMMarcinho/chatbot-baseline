@@ -339,6 +339,36 @@
       line-height: 14px;
     }
   }
+
+  @media (max-width: 768px) {
+    .ant-sender {
+      min-width: 0;
+      max-width: 100%;
+
+      // iOS Safari 对小于 16px 的输入框会在聚焦时强制缩放整个页面。
+      .ant-sender-input {
+        font-size: 16px;
+        line-height: 24px;
+      }
+    }
+
+    // 上传/发送等操作按钮保持可点面积，不被输入内容挤压。
+    .ant-sender-actions-btn,
+    .ant-btn.ant-btn-icon-only {
+      flex: none;
+      min-width: 32px;
+      min-height: 32px;
+    }
+
+    &__model-select {
+      min-width: 0;
+      max-width: 128px;
+    }
+
+    &__command-panel__list {
+      max-height: 40vh;
+    }
+  }
 }
 
 .@{prefix}__model-popup {

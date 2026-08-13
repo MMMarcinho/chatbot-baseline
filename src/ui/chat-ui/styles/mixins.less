@@ -36,6 +36,8 @@
 
   pre {
     position: relative;
+    // 代码块自身横向滚动，不允许把消息容器和页面撑宽。
+    max-width: 100%;
     padding: 8px;
     overflow: auto;
     background: #f6f8fa;
@@ -181,5 +183,19 @@
 
   &:not(.x-md-disable-all):not(.x-md-disable-table) table:not(pre) {
     border-top: none;
+  }
+
+  @media (max-width: 768px) {
+    img:not([class]) {
+      max-width: 100%;
+    }
+
+    // 单元格保持 nowrap，改由表格自身横向滚动，避免页面出现横向滚动条。
+    table:not([class]) {
+      display: block;
+      width: max-content;
+      max-width: 100%;
+      overflow-x: auto;
+    }
   }
 }

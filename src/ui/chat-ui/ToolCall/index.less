@@ -31,6 +31,8 @@
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue',
     Helvetica, Arial, sans-serif;
   display: grid;
+  // 约束列宽，避免超长参数或输出把整个工具调用区域撑出容器。
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   min-width: 0;
   max-width: 100%;
@@ -45,10 +47,14 @@
 
   &__group-items {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     margin-top: 2px;
     padding-left: 12px;
     min-width: 0;
+    // 左侧缩进属于盒内宽度，否则展开后会溢出 12px。
+    max-width: 100%;
+    box-sizing: border-box;
     animation: tool-call-expand 200ms ease;
   }
 
@@ -76,6 +82,13 @@
       background-repeat: no-repeat;
       animation: tool-call-shimmer 2s ease-in-out infinite;
       pointer-events: none;
+    }
+  }
+
+  @media (max-width: 768px) {
+    // 窄屏收窄层级缩进，把宽度留给工具名与参数。
+    &__group-items {
+      padding-left: 8px;
     }
   }
 }

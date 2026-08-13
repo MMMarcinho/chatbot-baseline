@@ -41,6 +41,10 @@ interface ScrollItemProps
 const SCROLL_VIEW_STYLE: React.CSSProperties = {
   position: 'relative',
   overflowY: 'scroll',
+  // 横向溢出交给内部代码块/表格自行滚动，容器本身不产生横向滚动条。
+  overflowX: 'hidden',
+  // 滚动到边界时不把手势传导给页面，移动端避免整页跟着橡皮筋。
+  overscrollBehavior: 'contain',
   height: '100%',
 };
 

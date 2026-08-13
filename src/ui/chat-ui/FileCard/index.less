@@ -170,6 +170,31 @@
   &--removable {
     cursor: pointer;
   }
+
+  @media (max-width: 768px) {
+    // 窄屏按容器宽度自适应，长文件名继续在标题内省略。
+    width: min(100%, 260px);
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px 8px 8px;
+
+    &__preview {
+      width: 40px;
+      height: 40px;
+
+      &--icon {
+        font-size: 32px;
+      }
+    }
+
+    // 删除按钮在触屏上需要稳定的点击区域，且不能被裁切到视口外。
+    &__remove-icon {
+      top: 0;
+      right: 0;
+      padding: 2px;
+      font-size: 16px;
+    }
+  }
 }
 
 // 上传中动画

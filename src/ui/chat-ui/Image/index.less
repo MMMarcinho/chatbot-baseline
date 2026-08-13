@@ -227,6 +227,33 @@
       outline-offset: 2px;
     }
   }
+
+  @media (max-width: 768px) {
+    // 预览层收窄留白并压缩工具条，保证在 390px 视口内完整可见。
+    &__preview {
+      padding: 16px;
+    }
+
+    &__preview-toolbar {
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      max-width: calc(100vw - 24px);
+      flex-wrap: nowrap;
+    }
+
+    &__preview-slider {
+      width: 84px;
+    }
+
+    &__preview-scale {
+      min-width: 40px;
+      font-size: 12px;
+    }
+
+    &__preview-close {
+      top: calc(12px + env(safe-area-inset-top));
+      right: 12px;
+    }
+  }
 }
 
 @keyframes image-preview-fade-in {

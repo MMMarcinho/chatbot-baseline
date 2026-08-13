@@ -17,7 +17,7 @@ import { LoadingOutlined } from 'antd-icons6';
 import { useSetState } from 'ahooks';
 import { FloatButton, Spin } from 'antd6';
 import cls from 'classnames';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import React from 'react';
 import './index.less';
 import {
@@ -102,6 +102,10 @@ export interface IMessageListProps extends Partial<ScrollViewProps> {
    * 普通向上加载完成后，在原可视内容上方额外露出的历史内容高度。
    */
   historyRevealOffset?: number;
+  /**
+   * 当前会话标识。变化时重置滚动跟随意图，使新会话从底部重新开始。
+   */
+  sessionId?: string;
 }
 
 export interface IMessageListRef {
@@ -353,6 +357,7 @@ function InnerMessageList(
     showBackTop = true,
     scrollTopDistance = 50,
     historyRevealOffset = 50,
+    sessionId,
   } = props || {};
   const { ScrollView, ScrollItem } = useScrollView();
   const {
@@ -362,6 +367,8 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    resetFollowIntent,
+    hasNewContent,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -372,6 +379,7 @@ function InnerMessageList(
   const previousLoadingMoreRef = React.useRef(loadingMore);
   const shouldShowBackTopRef = React.useRef(false);
   const hasInitialScrolledRef = React.useRef(false);
+  const previousLoadingRef = React.useRef(loading);
   const displayDataRef = React.useRef<
     Array<IMessageItem | IToolCallAggregated>
   >([]);
@@ -467,10 +475,27 @@ function InnerMessageList(
   const hasData = displayData.length > 0;
 
   /**
-   * 首次会话加载完成且消息已经挂载后触发一次贴底，后续重新加载不打断用户阅读。
+   * 切换会话时丢弃上一会话的跟随意图与“有新消息”提示，重新按新会话定位。
+   */
+  React.useLayoutEffect(() => {
+    hasInitialScrolledRef.current = false;
+    resetFollowIntent();
+  }, [resetFollowIntent, sessionId]);
+
+  /**
+   * 首次进入会话、或历史消息重新加载完成后定位到底部。
+   *
+   * 依据的是“加载态刚刚结束”这一真实事件，而非固定延时。
    */
   React.useEffect(() => {
-    if (loading || !hasData || hasInitialScrolledRef.current) {
+    const wasLoading = previousLoadingRef.current;
+    previousLoadingRef.current = loading;
+
+    if (loading || !hasData) {
+      return;
+    }
+
+    if (hasInitialScrolledRef.current && !wasLoading) {
       return;
     }
 
@@ -711,6 +736,17 @@ function InnerMessageList(
           <div ref={bottomRef} />
         </ScrollView>
       )}
+      {!loading && hasData && hasNewContent ? (
+        <button
+          type="button"
+          className={`${classPrefix}__new-message`}
+          onClick={forceScrollToBottom}
+          aria-label="有新消息，滚动到底部"
+        >
+          <ArrowDown aria-hidden="true" size={12} />
+          <span>有新消息</span>
+        </button>
+      ) : null}
       {!loading &&
       hasData &&
       showBackTop &&

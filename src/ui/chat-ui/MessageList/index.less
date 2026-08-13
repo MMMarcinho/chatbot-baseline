@@ -76,6 +76,39 @@
       infinite;
   }
 
+  // 用户离开底部期间收到新内容时出现，点击后回到底部并恢复自动跟随。
+  &__new-message {
+    position: absolute;
+    bottom: 52px;
+    left: 50%;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 12px;
+    color: #fff;
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+    background: #5865f2;
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(20, 24, 38, 18%);
+    cursor: pointer;
+    transform: translateX(-50%);
+    transition: transform 160ms cubic-bezier(0.2, 0.72, 0.25, 1);
+
+    &:hover {
+      transform: translateX(-50%) translateY(-1px);
+    }
+
+    svg {
+      flex: 0 0 auto;
+    }
+  }
+
   // 保持回顶按钮悬停态颜色不变，避免使用主题蓝色。
   &__back-top.ant-float-btn {
     --ant-btn-border-color-hover: var(--ant-btn-border-color);

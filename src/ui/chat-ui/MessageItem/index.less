@@ -6,6 +6,10 @@
 @avatar-size: 38px;
 @avatar-gap: 12px;
 @avatar-space: @avatar-size + @avatar-gap;
+// 移动端窄屏下头像与间距同步收窄，把宽度让给消息正文。
+@avatar-size-mobile: 32px;
+@avatar-gap-mobile: 8px;
+@avatar-space-mobile: @avatar-size-mobile + @avatar-gap-mobile;
 
 .@{prefix} {
   -webkit-font-smoothing: antialiased;
@@ -338,5 +342,72 @@
     align-items: center;
     cursor: pointer;
     font-size: 16px;
+  }
+
+  @media (max-width: 768px) {
+    // 长英文、长 URL 与连续字符在窄屏必须允许任意位置换行。
+    overflow-wrap: anywhere;
+
+    &__group {
+      margin: 12px;
+
+      &__avatar {
+        width: @avatar-size-mobile;
+        min-width: @avatar-size-mobile;
+
+        &__img {
+          width: @avatar-size-mobile;
+          min-width: @avatar-size-mobile;
+          height: @avatar-size-mobile;
+        }
+
+        &__fallback {
+          width: @avatar-size-mobile;
+          min-width: @avatar-size-mobile;
+          height: @avatar-size-mobile;
+          font-size: 13px;
+        }
+
+        [class~='fim-avatar__image'] {
+          width: @avatar-size-mobile - 2px;
+          min-width: @avatar-size-mobile - 2px;
+          height: @avatar-size-mobile - 2px;
+        }
+
+        &__name {
+          max-width: @avatar-size-mobile;
+        }
+      }
+
+      &__body {
+        max-width: calc(100% - @avatar-space-mobile);
+      }
+
+      &--left {
+        .@{prefix}__group__avatar {
+          margin-right: @avatar-gap-mobile;
+        }
+
+        // 窄屏放弃对侧留白，全部宽度让给消息内容。
+        .@{prefix}__group__body {
+          padding-right: 0;
+        }
+      }
+
+      &--right {
+        .@{prefix}__group__avatar {
+          margin-left: @avatar-gap-mobile;
+        }
+
+        .@{prefix}__group__body {
+          padding-left: 0;
+        }
+      }
+    }
+
+    // 触屏没有 hover，消息元信息常驻展示。
+    &__body__meta {
+      opacity: 1;
+    }
   }
 }
