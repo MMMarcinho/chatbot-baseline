@@ -340,3 +340,18 @@
     font-size: 16px;
   }
 }
+
+// 移动端：收窄组间距与对侧留白，让消息内容占满可用宽度。
+@media (max-width: 768px) {
+  .@{prefix}__group {
+    margin: 12px;
+  }
+
+  .@{prefix}__group--left .@{prefix}__group__body {
+    padding-right: 12px;
+  }
+
+  .@{prefix}__group--right .@{prefix}__group__body {
+    padding-left: 12px;
+  }
+}

@@ -106,3 +106,10 @@
     animation: none;
   }
 }
+
+// 移动端：输入区收窄内边距，并为底部安全区预留空间。
+@media (max-width: 768px) {
+  .@{prefix}__sender {
+    padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+}

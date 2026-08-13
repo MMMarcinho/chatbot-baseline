@@ -6,7 +6,9 @@ import {
   MessageList,
 } from '@/index';
 import '@/ConversationLayout/index.less';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import cls from 'classnames';
+import { Menu, MoreHorizontal, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import styles from './App.module.less';
 import { useConversationRuntime } from './eval/useConversationRuntime';
 import type { ConversationSummary } from './types';
@@ -48,14 +50,49 @@ function App() {
   const [selectedConversationId, setSelectedConversationId] =
     useState('conversation-a');
   const [senderValue, setSenderValue] = useState('');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const messageListRef = useRef<IMessageListRef>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const { loading, messages, setMessages, streaming } = useConversationRuntime(
     selectedConversationId,
   );
 
-  useLayoutEffect(() => {
-    messageListRef.current?.scrollToBottom();
-  }, [messages]);
+  const currentSession = sessions.find(
+    (session) => session.conversationId === selectedConversationId,
+  );
+
+  /**
+   * 选择会话后完成切换，并关闭移动端抽屉。
+   */
+  function handleSelectSession(conversationId: string) {
+    setSelectedConversationId(conversationId);
+    setDrawerOpen(false);
+  }
+
+  /**
+   * 抽屉打开时：支持 Escape 关闭、把焦点移入关闭按钮；
+   * 关闭时：焦点归还给打开按钮。抽屉以固定定位浮层展示，不影响消息区滚动位置。
+   */
+  useEffect(() => {
+    if (!drawerOpen) {
+      return undefined;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setDrawerOpen(false);
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    closeButtonRef.current?.focus();
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      menuButtonRef.current?.focus();
+    };
+  }, [drawerOpen]);
 
   function handleSend(value: string) {
     const text = value.trim();
@@ -70,23 +107,82 @@ function App() {
     };
     setMessages((current) => [...current, message]);
     setSenderValue('');
+    // 用户主动发送后，回到底部并恢复后续自动跟随。
+    messageListRef.current?.scrollToBottom();
   }
 
   return (
     <main className={styles.viewport} data-testid="eval-viewport">
-      <div className={layoutStyles.root}>
-        <SessionList
-          sessions={sessions}
-          loading={false}
-          loaded
-          agentId={AGENT_ID}
-          selectedConversationId={selectedConversationId}
-          onSelect={setSelectedConversationId}
-          onCreate={() => undefined}
-          creating={false}
-          ready
+      <div
+        className={cls(
+          layoutStyles.root,
+          drawerOpen && layoutStyles.drawerOpen,
+        )}
+      >
+        <aside className={layoutStyles.sidebar}>
+          <div className={layoutStyles.drawerHeader}>
+            <div className={layoutStyles.drawerTitle}>
+              <span className={layoutStyles.agentMark} aria-hidden="true">
+                AI
+              </span>
+              <div className={layoutStyles.drawerTitleText}>
+                <strong>AI Code Agent</strong>
+                <small>{sessions.length} 个会话 · 设备已连接</small>
+              </div>
+            </div>
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className={layoutStyles.drawerClose}
+              aria-label="关闭会话列表"
+              onClick={() => setDrawerOpen(false)}
+            >
+              <X size={19} aria-hidden="true" />
+            </button>
+          </div>
+          <SessionList
+            sessions={sessions}
+            loading={false}
+            loaded
+            agentId={AGENT_ID}
+            selectedConversationId={selectedConversationId}
+            onSelect={handleSelectSession}
+            onCreate={() => undefined}
+            creating={false}
+            ready
+          />
+        </aside>
+
+        <div
+          className={layoutStyles.scrim}
+          aria-hidden="true"
+          onClick={() => setDrawerOpen(false)}
         />
+
         <div className={layoutStyles.conversationWrap}>
+          <header className={layoutStyles.mobileHeader}>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className={layoutStyles.menuButton}
+              aria-label="打开会话列表"
+              onClick={() => setDrawerOpen(true)}
+            >
+              <Menu size={21} aria-hidden="true" />
+            </button>
+            <div className={layoutStyles.mobileHeading}>
+              <strong>{currentSession?.title || '新会话'}</strong>
+              <span className={layoutStyles.presence}>AI Code Agent · 运行中</span>
+            </div>
+            <button
+              type="button"
+              className={layoutStyles.moreButton}
+              aria-label="更多选项"
+            >
+              <MoreHorizontal size={21} aria-hidden="true" />
+            </button>
+          </header>
+
           <section
             className={conversationClass}
             data-testid="conversation"
@@ -95,6 +191,7 @@ function App() {
           >
             <MessageList
               ref={messageListRef}
+              key={selectedConversationId}
               className={`${conversationClass}__message-list`}
               data={messages}
               agentName="AI Code Agent"

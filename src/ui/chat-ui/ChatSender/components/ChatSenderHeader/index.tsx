@@ -19,6 +19,8 @@ const HEADER_STYLES = {
     padding: '12px 12px 8px',
     display: 'flex',
     gap: 8,
+    // 窄屏下附件卡片允许换行，避免多个附件横向撑破输入区。
+    flexWrap: 'wrap',
   },
 } as const;
 

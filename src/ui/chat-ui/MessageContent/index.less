@@ -170,3 +170,12 @@
     }
   }
 }
+
+// 移动端：图片与长内容不超出消息列宽度。
+@media (max-width: 768px) {
+  .@{prefix}__markdown {
+    .@{class-prefix}-image {
+      max-width: 100%;
+    }
+  }
+}

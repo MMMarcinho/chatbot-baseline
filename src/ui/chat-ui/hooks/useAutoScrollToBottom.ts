@@ -105,6 +105,14 @@ export interface IUseAutoScrollToBottomResult {
    * 主动滚动到底部，并恢复后续消息的自动跟随。
    */
   forceScrollToBottom: () => void;
+  /**
+   * 用户未在底部附近时收到了新内容，需要展示「有新消息」提示。
+   */
+  hasNewMessage: boolean;
+  /**
+   * 点击「有新消息」提示后回到底部，并恢复自动跟随。
+   */
+  jumpToBottom: () => void;
 }
 
 /**
@@ -242,10 +250,25 @@ export function useAutoScrollToBottom(
     contentRef: stickContentRef,
     scrollToBottom,
     stopScroll,
+    isAtBottom,
   } = useStickToBottom({
     initial: 'instant',
     resize: 'instant',
   });
+  // 用户是否「愿意继续跟随」的核心不变量：isAtBottom 由贴底控制器维护，
+  // 用户主动上滑时变为 false，滚回底部附近时自动恢复为 true。
+  const [hasNewMessage, setHasNewMessage] = React.useState(false);
+  const isAtBottomRef = React.useRef(isAtBottom);
+  isAtBottomRef.current = isAtBottom;
+
+  /**
+   * 用户滚回底部附近后，视为已读新内容并恢复跟随，清除提示。
+   */
+  React.useEffect(() => {
+    if (isAtBottom) {
+      setHasNewMessage(false);
+    }
+  }, [isAtBottom]);
 
   /**
    * 优先复用已确认的滚动容器，仅在节点失效或列表迁移后重新查找。
@@ -552,6 +575,7 @@ export function useAutoScrollToBottom(
         | 'captureScrollPosition'
         | 'prepareScrollToTopAfterLoad'
         | 'forceScrollToBottom'
+        | 'jumpToBottom'
       >
     >();
 
@@ -579,12 +603,24 @@ export function useAutoScrollToBottom(
       forceScrollToBottom() {
         forceScrollToBottomHandlerRef.current();
       },
+      /**
+       * 点击提示后回到底部并恢复跟随；先清除提示，再触发贴底。
+       */
+      jumpToBottom() {
+        setHasNewMessage(false);
+        forceScrollToBottomHandlerRef.current();
+      },
     };
   }
 
   React.useLayoutEffect(() => {
     syncStickToBottomElements();
     restoreScrollPosition();
+
+    // 用户不在底部附近时，新内容不强制拉回底部，改为提示「有新消息」。
+    if (!isAtBottomRef.current) {
+      setHasNewMessage(true);
+    }
   }, watchValues);
 
   /**
@@ -619,6 +655,7 @@ export function useAutoScrollToBottom(
     scrollViewRef,
     scrollRootRef,
     bottomRef,
+    hasNewMessage,
     ...stableActionsRef.current,
   };
 }
