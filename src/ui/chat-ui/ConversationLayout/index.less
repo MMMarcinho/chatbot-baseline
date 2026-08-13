@@ -101,6 +101,21 @@
   }
 }
 
+// 移动端顶部导航栏占用独立高度，会话区改为 flex 伸缩以填满剩余空间。
+// 输入区贴合安全区底部，避免被 Home Indicator / 软键盘遮挡。
+@media (max-width: 768px) {
+  .@{prefix} {
+    flex: 1 1 auto;
+    height: auto;
+  }
+
+  .@{prefix}__sender {
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}__reconnect-status-indicator {
     animation: none;

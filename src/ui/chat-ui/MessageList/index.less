@@ -96,6 +96,45 @@
       }
     }
   }
+
+  // 用户查看历史期间收到新内容时，浮在列表底部的“最新消息”提示。
+  &__new-message {
+    position: absolute;
+    z-index: 3;
+    bottom: 16px;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: 1px solid rgba(88, 101, 242, 12%);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 96%);
+    box-shadow: 0 6px 18px rgba(34, 39, 74, 12%);
+    color: #5865f2;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: translateX(-50%);
+    backdrop-filter: blur(10px);
+
+    svg {
+      width: 12px;
+      height: 12px;
+      stroke-width: 2;
+    }
+
+    &:hover {
+      background: #fff;
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba(88, 101, 242, 0.5);
+      outline-offset: 2px;
+    }
+  }
 }
 
 @keyframes fix-assistant-message-list-top-loading {

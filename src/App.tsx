@@ -1,4 +1,4 @@
-import type { IMessageItem, IMessageListRef } from '@/index';
+import type { IMessageItem } from '@/index';
 import {
   ChatSender,
   CLASS_PREFIX,
@@ -6,9 +6,12 @@ import {
   MessageList,
 } from '@/index';
 import '@/ConversationLayout/index.less';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import { Drawer } from 'antd';
+import { Menu } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import styles from './App.module.less';
 import { useConversationRuntime } from './eval/useConversationRuntime';
+import { useIsMobile } from './hooks/useIsMobile';
 import type { ConversationSummary } from './types';
 import layoutStyles from './ui/layout.module.less';
 import SessionList from './ui/SessionList';
@@ -48,14 +51,16 @@ function App() {
   const [selectedConversationId, setSelectedConversationId] =
     useState('conversation-a');
   const [senderValue, setSenderValue] = useState('');
-  const messageListRef = useRef<IMessageListRef>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const isMobile = useIsMobile();
   const { loading, messages, setMessages, streaming } = useConversationRuntime(
     selectedConversationId,
   );
 
-  useLayoutEffect(() => {
-    messageListRef.current?.scrollToBottom();
-  }, [messages]);
+  // 视口回到桌面端时关闭抽屉，避免残留移动端遮罩状态。
+  useEffect(() => {
+    if (!isMobile) setDrawerOpen(false);
+  }, [isMobile]);
 
   function handleSend(value: string) {
     const text = value.trim();
@@ -72,21 +77,58 @@ function App() {
     setSenderValue('');
   }
 
+  // 移动端选中会话后自动关闭抽屉，桌面端仅切换会话。
+  function handleSelectConversation(conversationId: string) {
+    setSelectedConversationId(conversationId);
+    setDrawerOpen(false);
+  }
+
+  const activeSession = sessions.find(
+    (session) => session.conversationId === selectedConversationId,
+  );
+  const activeTitle = activeSession?.title || '新会话';
+  const isRunning = loading || streaming;
+
+  const sessionList = (
+    <SessionList
+      sessions={sessions}
+      loading={false}
+      loaded
+      agentId={AGENT_ID}
+      selectedConversationId={selectedConversationId}
+      onSelect={handleSelectConversation}
+      onCreate={() => undefined}
+      creating={false}
+      ready
+    />
+  );
+
   return (
     <main className={styles.viewport} data-testid="eval-viewport">
       <div className={layoutStyles.root}>
-        <SessionList
-          sessions={sessions}
-          loading={false}
-          loaded
-          agentId={AGENT_ID}
-          selectedConversationId={selectedConversationId}
-          onSelect={setSelectedConversationId}
-          onCreate={() => undefined}
-          creating={false}
-          ready
-        />
+        {!isMobile ? sessionList : null}
+
         <div className={layoutStyles.conversationWrap}>
+          {isMobile ? (
+            <header className={styles.topbar}>
+              <button
+                type="button"
+                className={styles.menuButton}
+                aria-label="打开会话列表"
+                onClick={() => setDrawerOpen(true)}
+              >
+                <Menu aria-hidden="true" />
+              </button>
+              <div className={styles.topbarTitle}>
+                <strong>{activeTitle}</strong>
+                <span>
+                  {isRunning ? 'AI Code Agent · 运行中' : 'AI Code Agent'}
+                </span>
+              </div>
+              <span className={styles.topbarSpacer} aria-hidden="true" />
+            </header>
+          ) : null}
+
           <section
             className={conversationClass}
             data-testid="conversation"
@@ -94,7 +136,6 @@ function App() {
             data-loading={loading ? 'true' : 'false'}
           >
             <MessageList
-              ref={messageListRef}
               className={`${conversationClass}__message-list`}
               data={messages}
               agentName="AI Code Agent"
@@ -110,6 +151,28 @@ function App() {
             />
           </section>
         </div>
+
+        {isMobile ? (
+          <Drawer
+            className={styles.sessionDrawer}
+            placement="left"
+            width="min(326px, 85vw)"
+            open={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
+            title={
+              <div className={styles.drawerTitle}>
+                <span className={styles.agentMark}>AI</span>
+                <span className={styles.drawerTitleText}>
+                  <strong>AI Code Agent</strong>
+                  <small>{sessions.length} 个会话 · 设备已连接</small>
+                </span>
+              </div>
+            }
+            styles={{ body: { padding: 0, overflow: 'hidden' } }}
+          >
+            {sessionList}
+          </Drawer>
+        ) : null}
       </div>
     </main>
   );

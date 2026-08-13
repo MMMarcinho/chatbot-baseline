@@ -162,6 +162,19 @@
   }
 }
 
+// 移动端长 URL、长英文与连续字符在消息列内换行，避免撑破容器。
+@media (max-width: 768px) {
+  .@{prefix}__markdown {
+    overflow-wrap: anywhere;
+  }
+
+  .@{prefix}__markdown img,
+  .@{prefix}__markdown .@{class-prefix}-image,
+  .@{prefix}__markdown table {
+    max-width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .@{prefix} {
     &__markdown--reconnecting::after {

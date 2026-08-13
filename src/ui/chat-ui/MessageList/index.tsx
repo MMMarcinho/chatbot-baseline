@@ -17,7 +17,7 @@ import { LoadingOutlined } from 'antd-icons6';
 import { useSetState } from 'ahooks';
 import { FloatButton, Spin } from 'antd6';
 import cls from 'classnames';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import React from 'react';
 import './index.less';
 import {
@@ -362,6 +362,8 @@ function InnerMessageList(
     captureScrollPosition,
     prepareScrollToTopAfterLoad,
     forceScrollToBottom,
+    isAtBottom,
+    escapedFromLock,
   } = useAutoScrollToBottom([data, loading, showAiTyping]);
   const onScrollToTopRef = React.useRef(onScrollToTop);
   const onLoadMoreRef = React.useRef(onLoadMore);
@@ -379,6 +381,12 @@ function InnerMessageList(
     useSetState<IMessageListState>({
       shouldShowBackTop: false,
     });
+  // 用户查看历史期间收到新内容时，展示“有新消息”提示。
+  const [shouldShowNewMessage, setShouldShowNewMessage] = React.useState(false);
+  const previousLoadingRef = React.useRef(loading);
+  const lastDataRef = React.useRef(data);
+  // 历史加载完成后的首次数据到达不算“新内容”，用于抑制切换会话时的误触发。
+  const suppressNextDataChangeRef = React.useRef(false);
 
   React.useImperativeHandle(
     ref,
@@ -414,6 +422,14 @@ function InnerMessageList(
   function handleBackTopClick() {
     shouldContinueLoadingToTopRef.current = true;
     prepareScrollToTopAfterLoad();
+  }
+
+  /**
+   * 点击“有新消息”提示后滚到底部，并恢复后续内容的自动跟随。
+   */
+  function handleNewMessageClick() {
+    setShouldShowNewMessage(false);
+    forceScrollToBottom();
   }
 
   /**
@@ -477,6 +493,50 @@ function InnerMessageList(
     hasInitialScrolledRef.current = true;
     forceScrollToBottom();
   }, [forceScrollToBottom, hasData, loading]);
+
+  /**
+   * 会话首次加载或切换后，重置“已完成首次定位”标记，
+   * 使新会话的历史加载完成后重新定位到底部，并清除未读提示。
+   */
+  React.useEffect(() => {
+    const wasLoading = previousLoadingRef.current;
+    previousLoadingRef.current = loading;
+
+    if (!wasLoading && loading) {
+      hasInitialScrolledRef.current = false;
+      suppressNextDataChangeRef.current = true;
+      setShouldShowNewMessage(false);
+    }
+  }, [loading]);
+
+  /**
+   * 用户主动向上滚动离开底部后，收到新消息/流式内容时展示“有新消息”提示。
+   * 历史加载完成后的首次数据到达不算“新内容”，避免切换会话时误触发。
+   */
+  React.useEffect(() => {
+    const dataChanged = data !== lastDataRef.current;
+    lastDataRef.current = data;
+
+    if (!dataChanged) return;
+
+    if (suppressNextDataChangeRef.current) {
+      if (!loading) suppressNextDataChangeRef.current = false;
+      return;
+    }
+
+    if (!loading && escapedFromLock) {
+      setShouldShowNewMessage(true);
+    }
+  }, [data, loading, escapedFromLock]);
+
+  /**
+   * 用户回到底部附近后自动清除未读提示并恢复自动跟随。
+   */
+  React.useEffect(() => {
+    if (isAtBottom) {
+      setShouldShowNewMessage(false);
+    }
+  }, [isAtBottom]);
 
   /**
    * 内容或容器尺寸变化时，判断消息是否已超过一屏半。
@@ -734,6 +794,17 @@ function InnerMessageList(
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
           }}
         />
+      ) : null}
+      {!loading && hasData && shouldShowNewMessage ? (
+        <button
+          type="button"
+          className={`${classPrefix}__new-message`}
+          onClick={handleNewMessageClick}
+          aria-label="有新消息，滚动到底部"
+        >
+          <ArrowDown aria-hidden="true" size={12} />
+          <span>最新消息</span>
+        </button>
       ) : null}
     </div>
   );

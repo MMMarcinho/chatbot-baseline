@@ -16,6 +16,14 @@
   }
 }
 
+// 移动端放入抽屉时，会话列表撑满抽屉宽度（桌面端仍固定 300px）。
+@media (max-width: 768px) {
+  .panel {
+    width: 100%;
+    border-right: 0;
+  }
+}
+
 .searchBox {
   display: flex;
   flex-direction: column;

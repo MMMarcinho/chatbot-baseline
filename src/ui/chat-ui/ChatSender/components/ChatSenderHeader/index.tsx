@@ -19,6 +19,8 @@ const HEADER_STYLES = {
     padding: '12px 12px 8px',
     display: 'flex',
     gap: 8,
+    // 窄屏下附件卡片自动换行，避免多张卡片撑出横向滚动。
+    flexWrap: 'wrap',
   },
 } as const;
 

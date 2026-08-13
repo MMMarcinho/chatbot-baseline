@@ -1,7 +1,140 @@
 .viewport {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+// ── 移动端顶部导航栏 ──────────────────────────────────────────────
+.topbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: env(safe-area-inset-top, 0px) 8px 0;
+  border-bottom: 1px solid rgba(28, 31, 35, 8%);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+.menuButton {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #656a72;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.94);
+    background: #f0f1f4;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(88, 101, 242, 0.5);
+    outline-offset: 2px;
+  }
+
+  svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+.topbarTitle {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+
+  strong {
+    display: block;
+    overflow: hidden;
+    color: #1c1f23;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 24px;
+    letter-spacing: -0.18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    color: #92969d;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 14px;
+
+    &::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      margin-right: 4px;
+      border-radius: 50%;
+      background: #1da56f;
+      box-shadow: 0 0 0 2px rgba(29, 165, 111, 0.11);
+    }
+  }
+}
+
+.topbarSpacer {
+  flex: 0 0 44px;
+  width: 44px;
+}
+
+// ── 移动端会话抽屉 ──────────────────────────────────────────────
+.sessionDrawer {
+  :global(.ant-drawer-header) {
+    border-bottom: 1px solid rgba(28, 31, 35, 8%);
+  }
+
+  :global(.ant-drawer-body) {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.drawerTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agentMark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+  background: #5865f2;
+  box-shadow: 0 5px 12px rgba(88, 101, 242, 0.2);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.drawerTitleText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.3;
+
+  strong {
+    color: #1c1f23;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  small {
+    color: #92969d;
+    font-size: 10px;
+  }
 }
